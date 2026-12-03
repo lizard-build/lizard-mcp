@@ -138,7 +138,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "Other templates: base, codex, claude, opencode, pi, prime, desktop (the server checks the name). " +
       "Sizes: nano (0.5 vCPU / 1 GB; only the base, claude and codex templates), mini (1 vCPU / 2 GB; only base, claude, codex and interpreter), small, medium (4 vCPU / 8 GB), large (8 vCPU / 16 GB), big (16 vCPU / 32 GB; paid plans only; base, claude, codex, interpreter and desktop). Nano, mini and big take no volume. " +
       "The trial runs 1 Small, 2 Mini and 2 Nano at a time, US regions only, and deletes each sandbox after 1 hour at most (lifetimeMs above 3,600,000 fails with TRIAL_SANDBOX_LIFETIME); Medium, Large, Big and longer lifetimes unlock after the first payment. " +
-      "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it keeps the snapshot's size, so leave size out; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
+      "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it starts at the snapshot's size unless size is given: a snapshot taken since 2026-11-11 starts at any size, an older one keeps its own and the answer says sizeNotChanged; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
       "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it and set the schedule right after. " +
       "No host files, environment variables, or API key are copied into it. Get the user's approval before creating it; do not retry an uncertain response blindly.",
@@ -146,7 +146,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       project: z.string().min(1),
       lifetimeMs: lifetime.default(300000).describe("Lifetime in ms, 60,000 to 86,400,000 (a day; at most 3,600,000 on the trial); extend later with sandbox_set_timeout"),
       template: z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/).optional().describe("Template name; default interpreter"),
-      size: z.enum(["nano", "mini", "small", "medium", "large", "big"]).optional().describe("Default small; nano only for base, claude or codex, mini also interpreter, big also interpreter or desktop (paid plans); none of the three with a volume; not with snapshotId"),
+      size: z.enum(["nano", "mini", "small", "medium", "large", "big"]).optional().describe("Default small; nano only for base, claude or codex, mini also interpreter, big also interpreter or desktop (paid plans); none of the three with a volume; with snapshotId, default the snapshot's size"),
       region: z.string().min(1).optional().describe(`Region code (region_list); default ${DEFAULT_SANDBOX_REGION}, or the volume's or snapshot's region`),
       volume: z.string().min(1).optional().describe("Persistent volume name or ID in the same project"),
       snapshotId: snapshotId.optional(),
@@ -154,7 +154,6 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       confirm: z.literal(true),
     }, annotations: { title: "Create sandbox", ...write, openWorldHint: false },
   }, handle(async ({ project, lifetimeMs, template, size, region, volume, snapshotId: fromSnapshot, environment }, extra) => {
-    if (fromSnapshot && size) throw new Error("size can't be combined with snapshotId: a snapshot starts at the size it was taken at.");
     if (fromSnapshot && environment) throw new Error("environment can't be combined with snapshotId.");
     extra.signal.throwIfAborted();
     const resolved = await resolveProject(ctx.api, project);
@@ -163,7 +162,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
     // the server places the sandbox there instead.
     const defaultRegion = !region && !volume && !fromSnapshot;
     const body = (sendRegion: string | undefined) => fromSnapshot
-      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, region, ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
+      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, region, ...(size ? { size } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
       : {
           template: template ?? "interpreter", projectId: resolved.id, size: size ?? "small", timeoutMs: lifetimeMs,
           ...(sendRegion ? { region: sendRegion } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" },

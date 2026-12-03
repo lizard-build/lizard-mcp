@@ -570,12 +570,13 @@ describe('real MCP transports against a local REST fixture', () => {
     const created = await invoke('sandbox_create', { project: 'demo', template: 'base', size: 'medium', region: 'eu', volume: 'data', lifetimeMs: 3600000, confirm: true });
     expect(created.structuredContent).toMatchObject({ sandboxId: 's1', size: 'medium', workdir: '/workspace' });
     await invoke('sandbox_create', { project: 'demo', snapshotId: 'snap1', volume: 'fcv-abc', confirm: true });
+    await invoke('sandbox_create', { project: 'demo', snapshotId: 'snap1', size: 'large', confirm: true });
     expect(writes().map((w) => w.body)).toEqual([
       { template: 'base', projectId: 'p1', size: 'medium', timeoutMs: 3600000, region: 'eu', volumeName: 'data', metadata: { integration: 'lizard-mcp' } },
       { snapshotId: 'snap1', projectId: 'p1', timeoutMs: 300000, volumeId: 'fcv-abc', metadata: { integration: 'lizard-mcp' } },
+      { snapshotId: 'snap1', projectId: 'p1', timeoutMs: 300000, size: 'large', metadata: { integration: 'lizard-mcp' } },
     ]);
     calls = [];
-    expect((await invoke('sandbox_create', { project: 'demo', snapshotId: 'snap1', size: 'large', confirm: true })).isError).toBe(true);
     expect((await invoke('sandbox_create', { project: 'demo', lifetimeMs: 86400001, confirm: true })).isError).toBe(true);
     expect(writes()).toEqual([]);
   });

@@ -138,7 +138,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "Other templates: base, codex, claude, opencode, pi, prime, desktop (the server checks the name). " +
       "Sizes: nano (0.5 vCPU / 1 GB; only the base, claude and codex templates), mini (1 vCPU / 2 GB; only base, claude, codex and interpreter), small, medium (4 vCPU / 8 GB), large (8 vCPU / 16 GB), big (16 vCPU / 32 GB; paid plans only; base, claude, codex, interpreter and desktop). Nano, mini and big take no volume. " +
       "The trial runs 1 Small, 2 Mini and 2 Nano at a time, US regions only, and deletes each sandbox after 1 hour at most (lifetimeMs above 3,600,000 fails with TRIAL_SANDBOX_LIFETIME); Medium, Large, Big and longer lifetimes unlock after the first payment. " +
-      "Pass snapshotId to start from a snapshot taken in this project (it keeps the snapshot's size, so leave size out; a snapshot of another project is refused) and volume to mount a persistent volume. " +
+      "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it keeps the snapshot's size, so leave size out; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
       "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it and set the schedule right after. " +
       "No host files, environment variables, or API key are copied into it. Get the user's approval before creating it; do not retry an uncertain response blindly.",
@@ -287,18 +287,23 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
     description:
       "Save a running sandbox's files as a private snapshot to start new sandboxes from (sandbox_create with snapshotId); new sandboxes boot fresh with those files. " +
       "Memory and running processes are not saved. " +
-      "The sandbox keeps running. A snapshot restores only in its own project and region. Snapshots are billed for storage until deleted. " +
+      "The sandbox keeps running. A snapshot restores only in its own project and region, unless accountWide is true: then it restores in any project of any workspace with the same owner (same region). " +
+      "Make it account-wide only when the user wants to start sandboxes from it in other projects or workspaces; sandbox_snapshot_update changes it later. Snapshots are billed for storage until deleted. " +
       "Waits up to 2 minutes for the snapshot to be ready; a large one may still be processing, so check sandbox_snapshot_list.",
-    // No scope input: the platform keeps every snapshot to its own project. The SDK drops
-    // unknown keys, so an older client that still sends scope gets no error.
+    // No scope input: the platform ignores scope (every snapshot reports "project"). The SDK
+    // drops unknown keys, so an older client that still sends scope gets no error.
     inputSchema: {
       sandboxId: id,
       name: z.string().min(1).max(100).describe("A name for the snapshot"),
+      accountWide: z.boolean().optional().describe(
+        "true: the snapshot can be restored in any project of any workspace with the same owner (same region). " +
+        "Default false: only in this sandbox's project. An account that may not make account-wide snapshots gets ACCOUNT_SNAPSHOTS_NOT_ALLOWED.",
+      ),
     },
     annotations: { title: "Snapshot sandbox", ...change },
-  }, handle(async ({ sandboxId, name }: { sandboxId: string; name: string }) => {
-    // Files only: snapshots never keep memory.
-    const started = await ctx.api.post<SnapshotRecord>(`${route(sandboxId)}/snapshot`, { name });
+  }, handle(async ({ sandboxId, name, accountWide }: { sandboxId: string; name: string; accountWide?: boolean }) => {
+    // Files only: snapshots never keep memory. accountWide is sent only when asked for.
+    const started = await ctx.api.post<SnapshotRecord>(`${route(sandboxId)}/snapshot`, { name, ...(accountWide ? { accountWide: true } : {}) });
     return waitFor(
       () => ctx.api.get<SnapshotRecord>(`/api/sandbox-snapshots/${encodeURIComponent(started.id)}`),
       (s) => s.status === "ready",
@@ -309,12 +314,26 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
 
   server.registerTool("sandbox_snapshot_list", {
     title: "List sandbox snapshots",
-    description: "List the saved sandbox snapshots of a project: ID, name, template, region, size and status. Each one restores only in this project.",
+    description: "List the saved sandbox snapshots of a project: ID, name, template, region, size, status and accountWide. One restores only in this project unless accountWide is true (then in any project of any workspace with the same owner, same region).",
     inputSchema: { project: z.string().min(1) }, annotations: { title: "List sandbox snapshots", ...readOnly },
   }, handle(async ({ project }) => {
     const resolved = await resolveProject(ctx.api, project);
     return ctx.api.get(`/api/projects/${encodeURIComponent(resolved.id)}/snapshots`);
   }));
+
+  server.registerTool("sandbox_snapshot_update", {
+    title: "Change where a snapshot restores",
+    description:
+      "Turn account-wide on or off for a saved sandbox snapshot. accountWide true: it can be restored (sandbox_create with snapshotId and a project) in any project of any workspace with the same owner, in the snapshot's region. " +
+      "false: only in its own project again; sandboxes already started from it keep running. Change it only when the user asks. " +
+      "An account that may not make account-wide snapshots gets ACCOUNT_SNAPSHOTS_NOT_ALLOWED.",
+    inputSchema: {
+      snapshotId,
+      accountWide: z.boolean().describe("true: restorable in any project of any workspace with the same owner (same region); false: only in its own project"),
+    },
+    annotations: { title: "Change where a snapshot restores", ...change, idempotentHint: true },
+  }, handle(async ({ snapshotId: snap, accountWide }) =>
+    ctx.api.patch(`/api/sandbox-snapshots/${encodeURIComponent(snap)}`, { accountWide })));
 
   server.registerTool("sandbox_snapshot_delete", {
     title: "Delete sandbox snapshot",

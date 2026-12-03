@@ -8,7 +8,8 @@
     "sandbox_write_file": "The Lizard CLI writes local files with sandbox files put; a remote server takes the text in the call.",
     "sandbox_show": "The Lizard CLI shows a sandbox inside sandbox list.",
     "secrets_refs": "The Lizard CLI prints references inside secrets list.",
-    "sandbox_reveal": "The Lizard CLI shows a sandbox's credentials inside sandbox list."
+    "sandbox_reveal": "The Lizard CLI shows a sandbox's credentials inside sandbox list.",
+    "sandbox_snapshot_update": "Lizard CLI 4.0.137 has no command for it yet (sandbox snapshot-update is on its way); map it there once that CLI ships."
   },
   "commands": {
     "add": {

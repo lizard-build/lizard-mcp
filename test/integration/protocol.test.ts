@@ -96,7 +96,7 @@ describe('sandboxes profile over HTTP', () => {
       'sandbox_list', 'sandbox_show', 'sandbox_reveal', 'sandbox_create', 'sandbox_exec',
       'sandbox_read_file', 'sandbox_write_file', 'sandbox_list_files', 'sandbox_delete',
       'sandbox_set_timeout', 'sandbox_pause', 'sandbox_resume', 'sandbox_snapshot',
-      'sandbox_snapshot_list', 'sandbox_snapshot_delete', 'sandbox_fork',
+      'sandbox_snapshot_list', 'sandbox_snapshot_update', 'sandbox_snapshot_delete', 'sandbox_fork',
       'sandbox_expose_port', 'sandbox_unexpose_port',
     ].sort());
     const instructions = sandboxesClient.getInstructions()!;
@@ -293,7 +293,7 @@ describe('real MCP transports against a local REST fixture', () => {
     const stdio = await client.listTools();
     const http = await httpClient.listTools();
     expect(stdio.tools.map((tool) => tool.name).sort()).toEqual(http.tools.map((tool) => tool.name).sort());
-    expect(stdio.tools).toHaveLength(106);
+    expect(stdio.tools).toHaveLength(107);
     expect(stdio.tools.some((tool) => tool.name === 'ssh_exec')).toBe(false);
     for (const tool of stdio.tools) {
       expect(tool.title, tool.name).toBeTruthy();
@@ -645,11 +645,45 @@ describe('real MCP transports against a local REST fixture', () => {
     expect(writes().find((w) => w.url.endsWith('/fork'))?.body).toEqual({ count: 2 });
     expect(writes().find((w) => w.url.endsWith('/timeout'))?.body).toEqual({ timeoutMs: 600000 });
   });
+  it('takes account-wide snapshots and turns account-wide on and off', async () => {
+    reply = (call) => {
+      if (call.url === '/api/sandboxes/s1/snapshot') return { body: { id: 'snap1', status: 'processing', accountWide: true } };
+      if (call.method === 'PATCH') return { body: { id: 'snap1', status: 'ready', accountWide: call.body?.accountWide } };
+      return { body: { id: 'snap1', status: 'ready', accountWide: true } };
+    };
+    const tools = (await client.listTools()).tools;
+    expect(tools.find((t) => t.name === 'sandbox_snapshot')?.description).toContain('unless accountWide is true');
+    expect(tools.find((t) => t.name === 'sandbox_create')?.description).toContain('account-wide snapshot of any project');
+    expect((await invoke('sandbox_snapshot', { sandboxId: 's1', name: 'base', accountWide: true })).structuredContent).toMatchObject({ id: 'snap1', accountWide: true });
+    await invoke('sandbox_snapshot', { sandboxId: 's1', name: 'base', accountWide: false });
+    expect((await invoke('sandbox_snapshot_update', { snapshotId: 'snap1', accountWide: false })).structuredContent).toMatchObject({ accountWide: false });
+    await invoke('sandbox_snapshot_update', { snapshotId: 'snap1', accountWide: true });
+    expect((await invoke('sandbox_snapshot_update', { snapshotId: 'snap1' })).isError).toBe(true); // accountWide is required
+    expect((await invoke('sandbox_snapshot_update', { snapshotId: '../x', accountWide: true })).isError).toBe(true);
+    expect(writes().map((w) => `${w.method} ${w.url} ${JSON.stringify(w.body)}`)).toEqual([
+      'POST /api/sandboxes/s1/snapshot {"name":"base","accountWide":true}',
+      'POST /api/sandboxes/s1/snapshot {"name":"base"}',
+      'PATCH /api/sandbox-snapshots/snap1 {"accountWide":false}',
+      'PATCH /api/sandbox-snapshots/snap1 {"accountWide":true}',
+    ]);
+  });
+  it('passes refusals of account-wide snapshots through with their code', async () => {
+    reply = (call) => call.method === 'PATCH'
+      ? { status: 403, body: { code: 'ACCOUNT_SNAPSHOTS_NOT_ALLOWED', error: 'Account-wide snapshots are not available on this account' } }
+      : call.url === '/api/sandboxes' ? { status: 403, body: { code: 'SNAPSHOT_SCOPE', error: 'This snapshot belongs to another account' } }
+      : { body: [project] };
+    const refused = await invoke('sandbox_snapshot_update', { snapshotId: 'snap1', accountWide: true });
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent).toMatchObject({ error: { status: 403, code: 'ACCOUNT_SNAPSHOTS_NOT_ALLOWED' } });
+    const other = await invoke('sandbox_create', { project: 'demo', snapshotId: 'snap1', confirm: true });
+    expect(other.isError).toBe(true);
+    expect(other.structuredContent).toMatchObject({ error: { status: 403, code: 'SNAPSHOT_SCOPE' } });
+  });
   it('keeps snapshots to their own project: no scope input, and an old client that sends one still works', async () => {
     reply = (call) => call.method === 'POST' ? { body: { id: 'snap1', status: 'processing' } } : { body: { id: 'snap1', status: 'ready' } };
     const tools = (await client.listTools()).tools;
     const snapshot = tools.find((t) => t.name === 'sandbox_snapshot');
-    expect(Object.keys(snapshot?.inputSchema.properties ?? {})).toEqual(['sandboxId', 'name']);
+    expect(Object.keys(snapshot?.inputSchema.properties ?? {})).toEqual(['sandboxId', 'name', 'accountWide']);
     expect(snapshot?.inputSchema.additionalProperties).not.toBe(false);
     expect(snapshot?.description).toContain('restores only in its own project');
     expect(snapshot?.description).not.toMatch(/scope|any of your projects/);
@@ -780,7 +814,7 @@ describe('real MCP transports against a local REST fixture', () => {
     const anonymous = makeClient();
     try {
       await anonymous.connect(new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/stdio.ts'], cwd: process.cwd(), env: { ...env(), LIZARD_TOKEN: '', LIZARD_API_KEY: '' }, stderr: 'pipe' }));
-      expect((await anonymous.listTools()).tools).toHaveLength(106);
+      expect((await anonymous.listTools()).tools).toHaveLength(107);
       expect(texts(await anonymous.callTool({ name: 'whoami', arguments: {} }))).toContain('No Lizard API key');
     } finally { await anonymous.close(); }
   });

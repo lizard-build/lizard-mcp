@@ -37,7 +37,7 @@ const SANDBOX_TOOLS = new Set([
   "sandbox_list", "sandbox_show", "sandbox_reveal", "sandbox_create", "sandbox_exec",
   "sandbox_read_file", "sandbox_write_file", "sandbox_list_files", "sandbox_delete",
   "sandbox_set_timeout", "sandbox_pause", "sandbox_resume", "sandbox_snapshot",
-  "sandbox_snapshot_list", "sandbox_snapshot_delete", "sandbox_fork",
+  "sandbox_snapshot_list", "sandbox_snapshot_update", "sandbox_snapshot_delete", "sandbox_fork",
   "sandbox_expose_port", "sandbox_unexpose_port",
 ]);
 
@@ -66,7 +66,8 @@ side effects; inspect the sandbox before retrying.
 
 sandbox_set_timeout changes expiry. sandbox_pause stops compute; sandbox_resume
 starts it again. sandbox_snapshot saves files to create another sandbox in the same
-project and region; sandbox_fork starts copies. Delete resources the user approved
+project and region (with accountWide, in any project of the owner's workspaces, same region;
+sandbox_snapshot_update turns that on or off later); sandbox_fork starts copies. Delete resources the user approved
 for cleanup when done, including snapshots that still incur storage charges.
 sandbox_expose_port returns an HTTPS URL with an access token. Treat that URL as a
 credential. Other responses mask access credentials; sandbox_reveal shows them, only when
@@ -95,7 +96,9 @@ sandbox_write_file and sandbox_list_files with its returned ID. Clean up with
 sandbox_delete when the task ends. These tools do not deploy an app.
 sandbox_pause keeps files and stops billing for compute (processes end; the resume boots fresh);
 sandbox_resume brings it back. sandbox_snapshot saves a running sandbox's files to
-start new ones from in the same project (sandbox_create with snapshotId); sandbox_fork starts live copies.
+start new ones from in the same project (sandbox_create with snapshotId), or with accountWide in any
+project of any workspace with the same owner (same region; sandbox_snapshot_update turns it on or off);
+sandbox_fork starts live copies.
 sandbox_expose_port gives a port an HTTPS URL that carries its access token. A persistent volume (volume_create,
 then sandbox_create with volume) keeps files after the sandbox is gone.
 Creation uses billed resources. Create, execute, write, and delete require confirm:true

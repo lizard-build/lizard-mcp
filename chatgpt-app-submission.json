@@ -896,6 +896,18 @@
         "destructive_justification": "Pure read."
       }
     },
+    "sandbox_snapshot_update": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Changes where a saved snapshot can be restored.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Changes where a saved snapshot can be restored (its own project, or every project of the owner's workspaces). Requires confirmation because it changes account data."
+      }
+    },
     "sandbox_snapshot_delete": {
       "annotations": {
         "readOnlyHint": false,

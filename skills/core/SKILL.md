@@ -303,7 +303,10 @@ the user's approval: sandboxes are billed.
   `sandbox_resume` continues where it stopped. Prefer pausing over deleting when the
   user may come back.
 - `sandbox_snapshot` saves a running sandbox; `sandbox_create` with `snapshotId` starts a
-  new one from it (same size), only in the snapshot's own project.
+  new one from it (same size), only in the snapshot's own project -- unless it was taken
+  with `accountWide: true`: then in any project of any workspace with the same owner
+  (same region; pass that project to `sandbox_create`). `sandbox_snapshot_update` turns
+  account-wide on or off later; refused accounts get `ACCOUNT_SNAPSHOTS_NOT_ALLOWED`.
   `sandbox_snapshot_list` / `sandbox_snapshot_delete` manage them; snapshots are billed
   for storage.
 - `sandbox_fork` starts live copies (memory and processes included). Near a limit only

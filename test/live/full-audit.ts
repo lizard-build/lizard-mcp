@@ -406,7 +406,7 @@ async function volumesAndSandboxes() {
         await step("sandbox_delete", { sandboxId: S.restored, confirm: true }, "deletes it", { check: (r) => (r.sc?.deleted === true ? undefined : JSON.stringify(r.sc)) });
       }
     }
-    const fork = await step("sandbox_fork", { sandboxId: S.plain, count: 1, confirm: true }, "forks one live copy", { check: (r) => (r.sc?.started === 1 ? undefined : JSON.stringify(r.sc)) });
+    const fork = await step("sandbox_fork", { sandboxId: S.plain, count: 1, confirm: true }, "forks one copy", { check: (r) => (r.sc?.started === 1 ? undefined : JSON.stringify(r.sc)) });
     const forkId = fork.sc?.results?.[0]?.sandbox?.id ?? fork.sc?.results?.[0]?.sandbox?.sandboxId;
     if (forkId) {
       await step("sandbox_exec", { sandboxId: forkId, command: "cat /workspace/state.txt", confirm: true }, "the copy has the file", { check: (r) => (r.sc?.stdout?.includes("kept") ? undefined : r.sc?.stdout) });

@@ -98,7 +98,8 @@ sandbox_pause keeps files and stops billing for compute (processes end; the resu
 sandbox_resume brings it back. sandbox_snapshot saves a running sandbox's files to
 start new ones from in the same project (sandbox_create with snapshotId), or with accountWide in any
 project of any workspace with the same owner (same region; sandbox_snapshot_update turns it on or off);
-sandbox_fork starts live copies.
+sandbox_fork copies a running sandbox's files into new sandboxes (each boots fresh: no memory or
+running processes; the source keeps running).
 sandbox_expose_port gives a port an HTTPS URL that carries its access token. A persistent volume (volume_create,
 then sandbox_create with volume) keeps files after the sandbox is gone.
 Creation uses billed resources. Create, execute, write, and delete require confirm:true

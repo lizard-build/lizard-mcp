@@ -298,7 +298,9 @@ most a day) and `confirm: true`; `template` (default `interpreter`; also `base`,
 `sandbox_list_files` work inside it, and `sandbox_delete` ends it. Every create needs
 the user's approval: sandboxes are billed.
 
-- `sandbox_set_timeout` changes how long it lives from now.
+- `sandbox_set_timeout` changes how long it lives from now. `onTimeout: "pause"` (on `sandbox_create`
+  or `sandbox_set_timeout`) pauses it with its files at the end instead of deleting it; a resume then
+  runs with no lifetime until `sandbox_set_timeout` sets one. Not on the trial.
 - `sandbox_pause` keeps files only and stops compute billing (running processes end);
   `sandbox_resume` boots it fresh with its files, so start processes again. Prefer pausing over deleting when the
   user may come back.

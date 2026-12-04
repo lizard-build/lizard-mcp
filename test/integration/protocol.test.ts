@@ -388,6 +388,15 @@ describe('real MCP transports against a local REST fixture', () => {
     } }]);
     expect(texts(result)).not.toContain('liz_fixture');
   });
+  it('passes onTimeout on create and on set_timeout only when given', async () => {
+    reply = () => ({ body: { sandboxId: 's1' } });
+    expect((await invoke('sandbox_create', { project: 'demo', onTimeout: 'pause', confirm: true })).isError).not.toBe(true);
+    expect(writes()[0].body).toMatchObject({ onTimeout: 'pause', timeoutMs: 300000 });
+    calls = [];
+    expect((await invoke('sandbox_set_timeout', { sandboxId: 's1', lifetimeMs: 7200000 })).isError).not.toBe(true);
+    expect((await invoke('sandbox_set_timeout', { sandboxId: 's1', lifetimeMs: 7200000, onTimeout: 'delete' })).isError).not.toBe(true);
+    expect(writes().map((w) => w.body)).toEqual([{ timeoutMs: 7200000 }, { timeoutMs: 7200000, onTimeout: 'delete' }]);
+  });
   it('asks again without a region when new sandboxes in the default one are paused', async () => {
     const paused = { status: 503, body: { error: 'New sandboxes are not available in US East (Virginia).', code: 'region_unavailable' } };
     let n = 0;

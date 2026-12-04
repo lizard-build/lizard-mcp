@@ -19,6 +19,8 @@ const id = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/).describe("Exact 
 const snapshotId = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/).describe("Snapshot ID from sandbox_snapshot or sandbox_snapshot_list");
 const path = z.string().min(1).refine(value => !value.includes("\0"), "Path must not contain NUL bytes");
 const lifetime = z.number().int().min(MIN_LIFETIME_MS).max(MAX_LIFETIME_MS);
+/** What the end of a sandbox's lifetime does: deleted (the platform's default) or paused with its files. */
+const onTimeout = z.enum(["delete", "pause"]);
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const write = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 const change = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
@@ -140,6 +142,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "The trial runs 1 Small, 2 Mini and 2 Nano at a time, US regions only, and deletes each sandbox after 1 hour at most (lifetimeMs above 3,600,000 fails with TRIAL_SANDBOX_LIFETIME); Medium, Large, Big and longer lifetimes unlock after the first payment. " +
       "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it starts at the snapshot's size unless size is given: a snapshot taken since 2026-11-11 starts at any size, an older one keeps its own and the answer says sizeNotChanged; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
+      "onTimeout pause pauses the sandbox at the end of its lifetime instead of deleting it (files kept; a resume runs with no lifetime until sandbox_set_timeout sets one); not on the trial (TRIAL_ON_TIMEOUT_PAUSE). " +
       "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it and set the schedule right after. " +
       "No host files, environment variables, or API key are copied into it. Get the user's approval before creating it; do not retry an uncertain response blindly.",
     inputSchema: {
@@ -151,9 +154,10 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       volume: z.string().min(1).optional().describe("Persistent volume name or ID in the same project"),
       snapshotId: snapshotId.optional(),
       environment: z.string().min(1).max(100).optional().describe("Name of one of the project's sandbox environments: the sandbox starts with its variables instead of the project's default ones"),
+      onTimeout: onTimeout.optional().describe("What the end of the lifetime does: delete (default) or pause (files kept, resume later)"),
       confirm: z.literal(true),
     }, annotations: { title: "Create sandbox", ...write, openWorldHint: false },
-  }, handle(async ({ project, lifetimeMs, template, size, region, volume, snapshotId: fromSnapshot, environment }, extra) => {
+  }, handle(async ({ project, lifetimeMs, template, size, region, volume, snapshotId: fromSnapshot, environment, onTimeout: atEnd }, extra) => {
     if (fromSnapshot && environment) throw new Error("environment can't be combined with snapshotId.");
     extra.signal.throwIfAborted();
     const resolved = await resolveProject(ctx.api, project);
@@ -162,9 +166,10 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
     // the server places the sandbox there instead.
     const defaultRegion = !region && !volume && !fromSnapshot;
     const body = (sendRegion: string | undefined) => fromSnapshot
-      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, region, ...(size ? { size } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
+      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, ...(atEnd ? { onTimeout: atEnd } : {}), region, ...(size ? { size } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
       : {
           template: template ?? "interpreter", projectId: resolved.id, size: size ?? "small", timeoutMs: lifetimeMs,
+          ...(atEnd ? { onTimeout: atEnd } : {}),
           ...(sendRegion ? { region: sendRegion } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" },
           ...(environment ? { environment } : {}),
         };
@@ -254,10 +259,10 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
 
   server.registerTool("sandbox_set_timeout", {
     title: "Set sandbox lifetime",
-    description: "Change how long a sandbox lives from now: it stops and loses its files (except an attached volume) when the time runs out. Use it to keep a sandbox the user still needs, or to end one sooner. 60,000 ms to 86,400,000 ms (a day). On the trial a sandbox cannot live past 1 hour from its creation (TRIAL_SANDBOX_LIFETIME, with latestExpiresAt).",
-    inputSchema: { sandboxId: id, lifetimeMs: lifetime },
+    description: "Change how long a sandbox lives from now: when the time runs out it is deleted with its files (except an attached volume), or paused with its files if its onTimeout is pause. Use it to keep a sandbox the user still needs, or to end one sooner. 60,000 ms to 86,400,000 ms (a day). onTimeout changes what the end does (left out: unchanged). On the trial a sandbox cannot live past 1 hour from its creation (TRIAL_SANDBOX_LIFETIME, with latestExpiresAt) and cannot take onTimeout pause (TRIAL_ON_TIMEOUT_PAUSE).",
+    inputSchema: { sandboxId: id, lifetimeMs: lifetime, onTimeout: onTimeout.optional().describe("delete or pause; left out: what the sandbox has") },
     annotations: { title: "Set sandbox lifetime", ...change, idempotentHint: true },
-  }, handle(async ({ sandboxId, lifetimeMs }) => redactServiceDetails(await ctx.api.post(`${route(sandboxId)}/timeout`, { timeoutMs: lifetimeMs }))));
+  }, handle(async ({ sandboxId, lifetimeMs, onTimeout: atEnd }) => redactServiceDetails(await ctx.api.post(`${route(sandboxId)}/timeout`, { timeoutMs: lifetimeMs, ...(atEnd ? { onTimeout: atEnd } : {}) }))));
 
   for (const op of ["pause", "resume"] as const) {
     server.registerTool(`sandbox_${op}`, {

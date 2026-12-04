@@ -299,8 +299,8 @@ most a day) and `confirm: true`; `template` (default `interpreter`; also `base`,
 the user's approval: sandboxes are billed.
 
 - `sandbox_set_timeout` changes how long it lives from now.
-- `sandbox_pause` keeps memory, processes and files and stops compute billing;
-  `sandbox_resume` continues where it stopped. Prefer pausing over deleting when the
+- `sandbox_pause` keeps files only and stops compute billing (running processes end);
+  `sandbox_resume` boots it fresh with its files, so start processes again. Prefer pausing over deleting when the
   user may come back.
 - `sandbox_snapshot` saves a running sandbox; `sandbox_create` with `snapshotId` starts a
   new one from it (its own size, or pass `size`: one taken since 2026-11-11 starts at any
@@ -310,8 +310,9 @@ the user's approval: sandboxes are billed.
   account-wide on or off later; refused accounts get `ACCOUNT_SNAPSHOTS_NOT_ALLOWED`.
   `sandbox_snapshot_list` / `sandbox_snapshot_delete` manage them; snapshots are billed
   for storage.
-- `sandbox_fork` starts live copies (memory and processes included). Near a limit only
-  some copies may start; report the ones that failed.
+- `sandbox_fork` copies a running sandbox's files into new sandboxes; each copy boots
+  fresh (no memory or running processes, so start them again in each copy) and the source
+  keeps running. Near a limit only some copies may start; report the ones that failed.
 - `sandbox_expose_port` gives a port an HTTPS URL (the server must listen on 0.0.0.0).
   The URL carries the port's access token: a browser opens it once and keeps a cookie;
   other clients send `accessToken` as the `X-Lizard-Access-Token` header. Anyone with

@@ -347,7 +347,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
   server.registerTool("sandbox_fork", {
     title: "Fork sandbox",
     description:
-      "Start live copies of a running sandbox: memory, processes and files. The source pauses for a moment and keeps running. " +
+      "Copy a running sandbox's files into new sandboxes: each copy boots fresh (no memory or running processes, so start them again in each copy). The source is frozen for a moment and keeps running with its id and expiration. " +
       "Each copy is a new billed sandbox and counts toward the running-sandbox limits, so near a limit only some may start: " +
       "the result has one entry per copy, a sandbox or an error. Copies live as long as the source unless lifetimeMs is given. Get the user's approval first.",
     inputSchema: {

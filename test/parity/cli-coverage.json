@@ -1323,6 +1323,11 @@
       "mcp": [
         "support_reply"
       ]
+    },
+    "sandbox idle-timeout": {
+      "mcp": [
+        "sandbox_set_idle_timeout"
+      ]
     }
   }
 }

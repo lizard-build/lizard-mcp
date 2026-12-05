@@ -848,6 +848,18 @@
         "destructive_justification": "Changes when the sandbox expires. Requires confirmation because it changes resources or account data."
       }
     },
+    "sandbox_set_idle_timeout": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Changes when an idle sandbox is paused.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Changes when an idle sandbox is paused, which stops its running programs. Requires confirmation because it changes resources."
+      }
+    },
     "sandbox_pause": {
       "annotations": {
         "readOnlyHint": false,

@@ -301,6 +301,9 @@ the user's approval: sandboxes are billed.
 - `sandbox_set_timeout` changes how long it lives from now. `onTimeout: "pause"` (on `sandbox_create`
   or `sandbox_set_timeout`) pauses it with its files at the end instead of deleting it; a resume then
   runs with no lifetime until `sandbox_set_timeout` sets one. Not on the trial.
+- `idleTimeoutMs` on `sandbox_create`, or `sandbox_set_idle_timeout` later (null = off), pauses the sandbox
+  with its files once it has been idle that long (almost no CPU, almost nothing sent, no calls on it);
+  running programs stop and a resume restarts the clock. Not every account has it yet (`IDLE_PAUSE_UNAVAILABLE`).
 - `sandbox_pause` keeps files only and stops compute billing (running processes end);
   `sandbox_resume` boots it fresh with its files, so start processes again. Prefer pausing over deleting when the
   user may come back.

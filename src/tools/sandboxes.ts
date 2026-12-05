@@ -21,6 +21,8 @@ const path = z.string().min(1).refine(value => !value.includes("\0"), "Path must
 const lifetime = z.number().int().min(MIN_LIFETIME_MS).max(MAX_LIFETIME_MS);
 /** What the end of a sandbox's lifetime does: deleted (the platform's default) or paused with its files. */
 const onTimeout = z.enum(["delete", "pause"]);
+/** Pause after this long idle: 1 minute to 7 days. */
+const idleTimeout = z.number().int().min(60_000).max(604_800_000);
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const write = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 const change = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
@@ -143,6 +145,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it starts at the snapshot's size unless size is given: a snapshot taken since 2026-11-11 starts at any size, an older one keeps its own and the answer says sizeNotChanged; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
       "onTimeout pause pauses the sandbox at the end of its lifetime instead of deleting it (files kept; a resume runs with no lifetime until sandbox_set_timeout sets one); not on the trial (TRIAL_ON_TIMEOUT_PAUSE). " +
+      "idleTimeoutMs pauses it (files kept, running programs stop) once it has been idle that long: almost no CPU, almost nothing sent, no calls on it; not every account has it yet (IDLE_PAUSE_UNAVAILABLE). " +
       "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it and set the schedule right after. " +
       "No host files, environment variables, or API key are copied into it. Get the user's approval before creating it; do not retry an uncertain response blindly.",
     inputSchema: {
@@ -155,9 +158,10 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       snapshotId: snapshotId.optional(),
       environment: z.string().min(1).max(100).optional().describe("Name of one of the project's sandbox environments: the sandbox starts with its variables instead of the project's default ones"),
       onTimeout: onTimeout.optional().describe("What the end of the lifetime does: delete (default) or pause (files kept, resume later)"),
+      idleTimeoutMs: idleTimeout.optional().describe("Pause it (files kept) once it has been idle this long, 60,000-604,800,000 ms; left out: never"),
       confirm: z.literal(true),
     }, annotations: { title: "Create sandbox", ...write, openWorldHint: false },
-  }, handle(async ({ project, lifetimeMs, template, size, region, volume, snapshotId: fromSnapshot, environment, onTimeout: atEnd }, extra) => {
+  }, handle(async ({ project, lifetimeMs, template, size, region, volume, snapshotId: fromSnapshot, environment, onTimeout: atEnd, idleTimeoutMs }, extra) => {
     if (fromSnapshot && environment) throw new Error("environment can't be combined with snapshotId.");
     extra.signal.throwIfAborted();
     const resolved = await resolveProject(ctx.api, project);
@@ -166,10 +170,11 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
     // the server places the sandbox there instead.
     const defaultRegion = !region && !volume && !fromSnapshot;
     const body = (sendRegion: string | undefined) => fromSnapshot
-      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, ...(atEnd ? { onTimeout: atEnd } : {}), region, ...(size ? { size } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
+      ? { snapshotId: fromSnapshot, projectId: resolved.id, timeoutMs: lifetimeMs, ...(atEnd ? { onTimeout: atEnd } : {}), ...(idleTimeoutMs ? { idleTimeoutMs } : {}), region, ...(size ? { size } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" } }
       : {
           template: template ?? "interpreter", projectId: resolved.id, size: size ?? "small", timeoutMs: lifetimeMs,
           ...(atEnd ? { onTimeout: atEnd } : {}),
+          ...(idleTimeoutMs ? { idleTimeoutMs } : {}),
           ...(sendRegion ? { region: sendRegion } : {}), ...(volume ? volumeRef(volume) : {}), metadata: { integration: "lizard-mcp" },
           ...(environment ? { environment } : {}),
         };
@@ -263,6 +268,13 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
     inputSchema: { sandboxId: id, lifetimeMs: lifetime, onTimeout: onTimeout.optional().describe("delete or pause; left out: what the sandbox has") },
     annotations: { title: "Set sandbox lifetime", ...change, idempotentHint: true },
   }, handle(async ({ sandboxId, lifetimeMs, onTimeout: atEnd }) => redactServiceDetails(await ctx.api.post(`${route(sandboxId)}/timeout`, { timeoutMs: lifetimeMs, ...(atEnd ? { onTimeout: atEnd } : {}) }))));
+
+  server.registerTool("sandbox_set_idle_timeout", {
+    title: "Set sandbox idle pause",
+    description: "Pause a sandbox automatically once it has been idle this long (files kept, running programs stop; sandbox_resume boots it again and restarts the clock). Idle means, the whole time: almost no CPU, almost nothing sent over the network, and no commands, file calls or other calls on it. 60,000 ms to 604,800,000 ms (7 days); null turns it off. Firecracker sandboxes only (IDLE_PAUSE_UNSUPPORTED); not every account has it yet (IDLE_PAUSE_UNAVAILABLE).",
+    inputSchema: { sandboxId: id, idleTimeoutMs: idleTimeout.nullable().describe("Pause after this long idle, or null for never") },
+    annotations: { title: "Set sandbox idle pause", ...change, idempotentHint: true },
+  }, handle(async ({ sandboxId, idleTimeoutMs }) => redactServiceDetails(await ctx.api.post(`${route(sandboxId)}/idle-timeout`, { idleTimeoutMs }))));
 
   for (const op of ["pause", "resume"] as const) {
     server.registerTool(`sandbox_${op}`, {

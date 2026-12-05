@@ -293,7 +293,7 @@ describe('real MCP transports against a local REST fixture', () => {
     const stdio = await client.listTools();
     const http = await httpClient.listTools();
     expect(stdio.tools.map((tool) => tool.name).sort()).toEqual(http.tools.map((tool) => tool.name).sort());
-    expect(stdio.tools).toHaveLength(107);
+    expect(stdio.tools).toHaveLength(108);
     expect(stdio.tools.some((tool) => tool.name === 'ssh_exec')).toBe(false);
     for (const tool of stdio.tools) {
       expect(tool.title, tool.name).toBeTruthy();
@@ -396,6 +396,22 @@ describe('real MCP transports against a local REST fixture', () => {
     expect((await invoke('sandbox_set_timeout', { sandboxId: 's1', lifetimeMs: 7200000 })).isError).not.toBe(true);
     expect((await invoke('sandbox_set_timeout', { sandboxId: 's1', lifetimeMs: 7200000, onTimeout: 'delete' })).isError).not.toBe(true);
     expect(writes().map((w) => w.body)).toEqual([{ timeoutMs: 7200000 }, { timeoutMs: 7200000, onTimeout: 'delete' }]);
+  });
+  it('passes idleTimeoutMs on create only when given, and sets or clears it', async () => {
+    reply = () => ({ body: { sandboxId: 's1' } });
+    expect((await invoke('sandbox_create', { project: 'demo', confirm: true })).isError).not.toBe(true);
+    expect(writes()[0].body).not.toHaveProperty('idleTimeoutMs');
+    calls = [];
+    expect((await invoke('sandbox_create', { project: 'demo', idleTimeoutMs: 900000, confirm: true })).isError).not.toBe(true);
+    expect(writes()[0].body).toMatchObject({ idleTimeoutMs: 900000 });
+    calls = [];
+    expect((await invoke('sandbox_set_idle_timeout', { sandboxId: 's1', idleTimeoutMs: 3600000 })).isError).not.toBe(true);
+    expect((await invoke('sandbox_set_idle_timeout', { sandboxId: 's1', idleTimeoutMs: null })).isError).not.toBe(true);
+    expect(writes().map((w) => [w.url, w.body])).toEqual([
+      [expect.stringContaining('/api/sandboxes/s1/idle-timeout'), { idleTimeoutMs: 3600000 }],
+      [expect.stringContaining('/api/sandboxes/s1/idle-timeout'), { idleTimeoutMs: null }],
+    ]);
+    expect((await invoke('sandbox_set_idle_timeout', { sandboxId: 's1', idleTimeoutMs: 5000 })).isError).toBe(true);
   });
   it('asks again without a region when new sandboxes in the default one are paused', async () => {
     const paused = { status: 503, body: { error: 'New sandboxes are not available in US East (Virginia).', code: 'region_unavailable' } };
@@ -824,7 +840,7 @@ describe('real MCP transports against a local REST fixture', () => {
     const anonymous = makeClient();
     try {
       await anonymous.connect(new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/stdio.ts'], cwd: process.cwd(), env: { ...env(), LIZARD_TOKEN: '', LIZARD_API_KEY: '' }, stderr: 'pipe' }));
-      expect((await anonymous.listTools()).tools).toHaveLength(107);
+      expect((await anonymous.listTools()).tools).toHaveLength(108);
       expect(texts(await anonymous.callTool({ name: 'whoami', arguments: {} }))).toContain('No Lizard API key');
     } finally { await anonymous.close(); }
   });

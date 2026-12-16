@@ -131,10 +131,9 @@ fork or resume fails with `SANDBOX_LIMIT_REACHED`; `structuredContent.error` has
 pick a smaller size, or tell the user the next Pro tier raises it (in order: Pro,
 Pro 5x, Pro 10x, Pro 25x). Pro 25x is the top tier: past it, only Lizard can raise the limit
 (ask the user, then open a `support` ticket with kind `limits`).
-Starts are limited on the trial and Pro, per day: 100 and 400 (per minute 6, 24;
-per hour 30, 120). Pro 5x, Pro 10x and Pro 25x have no start limits. Past one,
-`SANDBOX_RATE_LIMITED` has `retryAfterS`: wait that long. On the trial, the first
-paid invoice raises the day's 100 starts to 400.
+Starts are limited only on the trial: 6 a minute, 30 an hour, 100 a day. Pro,
+Pro 5x, Pro 10x and Pro 25x have no start limits. Past one, `SANDBOX_RATE_LIMITED`
+has `retryAfterS`: wait that long.
 
 ## Setup decision flow
 

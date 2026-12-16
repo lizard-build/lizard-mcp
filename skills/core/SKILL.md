@@ -83,8 +83,9 @@ an error through the MCP protocol. Common cases:
 
 Pro costs $19/month, taxes included, and includes $19 of usage each month for
 everything on the account. Usage above that is pay as you go, invoiced as it builds
-up. Pro 5x ($99/month, $99 of usage) and Pro 20x ($499/month, $499) work the same way
-and run more Sandboxes at once; they have no trial. A new account starts with a 7-day
+up. Pro 5x ($99/month, $99 of usage), Pro 10x ($199/month, $199) and Pro 25x
+($499/month, $499; called Pro 20x before December 16, 2026) work the same way, run more
+Sandboxes at once and have no start limits; they have no trial. A new account starts with a 7-day
 trial with $5 of usage; it needs a card, and nothing is charged until the trial ends. Enterprise accounts pay as you go, invoiced
 monthly. Accounts on the old prepaid credits (`plan: "payg"`) keep working until
 November 1, 2026. There are no top-ups and no crypto or x402 payments.
@@ -98,7 +99,8 @@ Credits page for prepaid credits. `structuredContent.error.paymentStatus` says w
 `trial_available`, `subscription_required`, `trial_credits_used`, `past_due`,
 `paused`, or a prepaid credits status.
 
-`billing_status` reads the plan: the tier (`tier`, `pendingTier`, `tiers`), trial
+`billing_status` reads the plan: the tier (`tier`: `pro`, `pro_99` = Pro 5x,
+`pro_199` = Pro 10x, `pro_499` = Pro 25x; `pendingTier`; `tiers`, all four), trial
 days and usage left, this month's usage of the included amount and the overage, the
 next charge, an unpaid invoice, and `billingUrl`. Use it when a create fails with
 `PAYMENT_REQUIRED` or the user asks about their bill. This server cannot start, pay
@@ -112,16 +114,26 @@ another region with `TRIAL_SANDBOX_REGION`, and a second Small or a third Mini o
 `TRIAL_SIZE_RUNNING` (pause or delete one, or use the other size). A trial sandbox lives
 1 hour at most, then it is deleted: a longer lifetime fails with `TRIAL_SANDBOX_LIFETIME`, and
 `sandbox_set_timeout` cannot extend it past 1 hour from its creation (`latestExpiresAt`).
-Paid accounts' sandbox limits count vCPU of running sandboxes (Nano 1, Mini 1, Small 2,
-Medium 4, Large 8, Big 16; paused ones don't count), across all of the owner's workspaces: 40 vCPU on Pro,
-220 on Pro 5x, 1,200 on Pro 20x. Past the limit, a sandbox create,
+Paid accounts' sandbox limits count vCPU of running sandboxes (Mini 1, Small 2,
+Medium 4, Large 8, Big 16; paused ones don't count), across all of the owner's workspaces:
+
+| Tier | vCPU at once | or Nano | or Small / Medium / Large / Big, one size only |
+|---|---|---|---|
+| Pro | 40 | 100 | 20 / 10 / 5 / 2 |
+| Pro 5x | 220 | 500 | 110 / 55 / 27 / 13 |
+| Pro 10x | 440 | 1,000 | 220 / 110 / 55 / 27 |
+| Pro 25x | 1,200 | 2,500 | 600 / 300 / 150 / 75 |
+
+In a mix, a Nano takes the plan's vCPU divided by its Nano (0.4 vCPU on Pro).
+Past the limit, a sandbox create,
 fork or resume fails with `SANDBOX_LIMIT_REACHED`; `structuredContent.error` has
 `unit` (`vcpu`), `limit`, `running` and `needed`. Pause or delete an idle sandbox,
-pick a smaller size, or tell the user a higher Pro tier raises it.
-Starts are limited on the trial and Pro, per day: 100 and 400 (per minute 6, 24;
-per hour 30, 120). Pro 5x and Pro 20x have unlimited starts. Past one,
-`SANDBOX_RATE_LIMITED` has `retryAfterS`: wait that long. On the trial, the first
-paid invoice raises the day's 100 starts to 400.
+pick a smaller size, or tell the user the next Pro tier raises it (in order: Pro,
+Pro 5x, Pro 10x, Pro 25x). Pro 25x is the top tier: past it, only Lizard can raise the limit
+(ask the user, then open a `support` ticket with kind `limits`).
+Starts are limited only on the trial: 6 a minute, 30 an hour, 100 a day. Pro,
+Pro 5x, Pro 10x and Pro 25x have no start limits. Past one, `SANDBOX_RATE_LIMITED`
+has `retryAfterS`: wait that long.
 
 ## Setup decision flow
 

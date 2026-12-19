@@ -208,11 +208,11 @@ TRIAL_SIZE_RUNNING (pause or delete one, or use the other size). A trial sandbox
 1 hour at most, then it is deleted: a longer lifetime fails with TRIAL_SANDBOX_LIFETIME, and
 sandbox_set_timeout cannot extend it past 1 hour from its creation (latestExpiresAt).
 Paid accounts' limit counts vCPU of running sandboxes (Mini 1, Small 2, Medium 4, Large 8, Big 16;
-paused ones don't count), across all of the owner's workspaces: 40 vCPU or 100 Nano on Pro,
-220 or 500 on Pro 5x, 440 or 1,000 on Pro 10x, 1,200 or 2,500 on Pro 25x (in a mix, a Nano
-takes the plan's vCPU divided by its Nano: 0.4 vCPU on Pro). Of one size alone (Small,
-Medium, Large, Big) that is 20, 10, 5, 2 on Pro; 110, 55, 27, 13 on Pro 5x; 220, 110, 55, 27
-on Pro 10x; 600, 300, 150, 75 on Pro 25x. Past it, sandbox_create, sandbox_fork
+paused ones don't count), across all of the owner's workspaces: 60 vCPU or 100 Nano on Pro,
+330 or 500 on Pro 5x, 660 or 1,000 on Pro 10x, 1,800 or 2,500 on Pro 25x (in a mix, a Nano
+takes the plan's vCPU divided by its Nano: 0.6 vCPU on Pro). Of one size alone (Small,
+Medium, Large, Big) that is 30, 15, 7, 3 on Pro; 165, 82, 41, 20 on Pro 5x; 330, 165, 82, 41
+on Pro 10x; 900, 450, 225, 112 on Pro 25x. Past it, sandbox_create, sandbox_fork
 and sandbox_resume fail with SANDBOX_LIMIT_REACHED; the error's structuredContent has
 unit ("vcpu"), limit, running (vCPU in use) and needed. Pause or delete an idle sandbox,
 pick a smaller size, or tell the user the next Pro tier raises it (in order: Pro, Pro 5x, Pro 10x,

@@ -119,12 +119,12 @@ Medium 4, Large 8, Big 16; paused ones don't count), across all of the owner's w
 
 | Tier | vCPU at once | or Nano | or Small / Medium / Large / Big, one size only |
 |---|---|---|---|
-| Pro | 40 | 100 | 20 / 10 / 5 / 2 |
-| Pro 5x | 220 | 500 | 110 / 55 / 27 / 13 |
-| Pro 10x | 440 | 1,000 | 220 / 110 / 55 / 27 |
-| Pro 25x | 1,200 | 2,500 | 600 / 300 / 150 / 75 |
+| Pro | 60 | 100 | 30 / 15 / 7 / 3 |
+| Pro 5x | 330 | 500 | 165 / 82 / 41 / 20 |
+| Pro 10x | 660 | 1,000 | 330 / 165 / 82 / 41 |
+| Pro 25x | 1,800 | 2,500 | 900 / 450 / 225 / 112 |
 
-In a mix, a Nano takes the plan's vCPU divided by its Nano (0.4 vCPU on Pro).
+In a mix, a Nano takes the plan's vCPU divided by its Nano (0.6 vCPU on Pro).
 Past the limit, a sandbox create,
 fork or resume fails with `SANDBOX_LIMIT_REACHED`; `structuredContent.error` has
 `unit` (`vcpu`), `limit`, `running` and `needed`. Pause or delete an idle sandbox,

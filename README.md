@@ -176,10 +176,10 @@ Destructive tools — `project_delete`, `workspace_delete`, `service_delete`, `s
 
 | Tier | `tier` | Price a month | Usage included | Trial | vCPU of Sandboxes at once | or Nano | or Small / Medium / Large / Big, one size only |
 |---|---|---|---|---|---|---|---|
-| Pro | `pro` | $19 | $19 | 7 days, $5 of usage | 40 | 100 | 20 / 10 / 5 / 2 |
-| Pro 5x | `pro_99` | $99 | $99 | none | 220 | 500 | 110 / 55 / 27 / 13 |
-| Pro 10x | `pro_199` | $199 | $199 | none | 440 | 1,000 | 220 / 110 / 55 / 27 |
-| Pro 25x | `pro_499` | $499 | $499 | none | 1,200 | 2,500 | 600 / 300 / 150 / 75 |
+| Pro | `pro` | $19 | $19 | 7 days, $5 of usage | 60 | 100 | 30 / 15 / 7 / 3 |
+| Pro 5x | `pro_99` | $99 | $99 | none | 330 | 500 | 165 / 82 / 41 / 20 |
+| Pro 10x | `pro_199` | $199 | $199 | none | 660 | 1,000 | 330 / 165 / 82 / 41 |
+| Pro 25x | `pro_499` | $499 | $499 | none | 1,800 | 2,500 | 900 / 450 / 225 / 112 |
 
 Prices include taxes. Pro 5x, Pro 10x and Pro 25x have no sandbox start limits and 1 TB volumes. Pro 25x was called Pro 20x (with 2,000 Nano) before December 16, 2026; its `tier` is still `pro_499`. Starting, changing tier, paying for and cancelling Pro happen in the browser. When the account has to pay before it can create something, the tool error gives the platform's sentence with the page to open on its last line, and `structuredContent.error` carries the code (`PAYMENT_REQUIRED`), `paymentStatus` and the links.
 

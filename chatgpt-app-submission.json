@@ -644,6 +644,66 @@
         "destructive_justification": "Deletes a volume and its files. Requires confirmation because it changes resources or account data."
       }
     },
+    "shared_volume_list": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads the project's shared volumes.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Reads data only."
+      }
+    },
+    "shared_volume_create": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates a billed shared volume.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Creates a billed shared volume. Requires confirmation because it changes resources or account data."
+      }
+    },
+    "shared_volume_attach": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Mounts a shared volume in a sandbox.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Mounts a shared volume in a sandbox. Requires confirmation because it changes resources or account data."
+      }
+    },
+    "shared_volume_detach": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Unmounts a shared volume from a sandbox; its files stay.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Unmounts a shared volume from a sandbox; its files stay. Requires confirmation because it changes resources or account data."
+      }
+    },
+    "shared_volume_delete": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Deletes a shared volume and its files.",
+        "open_world_justification": "Lizard's own API only.",
+        "destructive_justification": "Deletes a shared volume and its files. Requires confirmation because it changes resources or account data."
+      }
+    },
     "git_checkout": {
       "annotations": {
         "readOnlyHint": false,

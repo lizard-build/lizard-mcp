@@ -15,7 +15,7 @@ beforeAll(async () => {
 });
 
 /** snake_case words in backticks (or bare in the instructions) that look like tool names. */
-const PREFIX = /^(whoami|workspace|project|region|billing|service|addon|deploy|template|logs|metrics|secrets|domain|volume|git|repo|pr|ci|ssh|sandbox|config)(_[a-z]+)*$/;
+const PREFIX = /^(whoami|shared|workspace|project|region|billing|service|addon|deploy|template|logs|metrics|secrets|domain|volume|git|repo|pr|ci|ssh|sandbox|config)(_[a-z]+)*$/;
 function namedTools(text: string, bare = false): string[] {
   const words = bare ? text.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [] : [...text.matchAll(/`([a-z_*]+)`/g)].map((m) => m[1]);
   return words.filter((w) => w.includes("_") && PREFIX.test(w.replace(/_\*$/, "")));

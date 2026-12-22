@@ -348,6 +348,13 @@ it attaches a volume to an app at `mountPath` (default `/data`) and restarts the
 `service` it detaches and deletes an app's volume. Delete an app's volume before
 `project_delete`: a project in trash keeps its app volumes for 3 days.
 
+A shared volume is one disk several running sandboxes mount at the same time (`us-east-1`
+only): `shared_volume_create`, then `shared_volume_attach` for each sandbox at a `path` such
+as `/mnt/team`. Use it for large files and for passing results between sandboxes; keep
+`node_modules`, checkouts and builds on the sandbox's own disk, which is far faster. One copy,
+no backup, not in snapshots. `shared_volume_delete` needs `confirm: true` and refuses until
+`shared_volume_detach` has freed it from every sandbox.
+
 ## Workspace limits
 
 A workspace owner can cap running sandboxes, CPU, memory and disk
@@ -400,6 +407,7 @@ secrets_list / secrets_set / secrets_delete / secrets_refs    env vars, scoped p
 domain_attach / domain_verify / domain_delete                 custom domain lifecycle
 domain_owned_list / domain_dns_list / domain_dns_update       domains bought on Lizard and their DNS records
 volume_list / volume_create / volume_resize / volume_delete   persistent volumes for sandboxes and apps
+shared_volume_list / shared_volume_create / shared_volume_attach / shared_volume_detach / shared_volume_delete   one disk in several running sandboxes
 template_list / template_show / template_deploy               deploy a ready-made project from a template
 git_checkout / git_status / git_connect                       switch branch / connection status / GitHub App install URL
 repo_* / pr_* / ci_run_*                                      Lizard Git repositories, pull requests, CI runs

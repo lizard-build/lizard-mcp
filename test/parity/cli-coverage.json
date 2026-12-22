@@ -1206,6 +1206,40 @@
         "volume_delete"
       ]
     },
+    "shared-volume": {
+      "mcp": [],
+      "why": "A group of the commands below."
+    },
+    "shared-volume create": {
+      "mcp": [
+        "shared_volume_create"
+      ]
+    },
+    "shared-volume list": {
+      "mcp": [
+        "shared_volume_list"
+      ]
+    },
+    "shared-volume show": {
+      "mcp": [
+        "shared_volume_list"
+      ]
+    },
+    "shared-volume rm": {
+      "mcp": [
+        "shared_volume_delete"
+      ]
+    },
+    "shared-volume attach": {
+      "mcp": [
+        "shared_volume_attach"
+      ]
+    },
+    "shared-volume detach": {
+      "mcp": [
+        "shared_volume_detach"
+      ]
+    },
     "whoami": {
       "mcp": [
         "whoami"

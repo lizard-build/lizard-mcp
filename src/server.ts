@@ -8,6 +8,7 @@ import { registerMetricsTools } from "./tools/metrics.js";
 import { registerSecretsTools } from "./tools/secrets.js";
 import { registerDomainTools } from "./tools/domains.js";
 import { registerVolumeTools } from "./tools/volumes.js";
+import { registerSharedVolumeTools } from "./tools/shared-volumes.js";
 import { registerGitTools } from "./tools/git.js";
 import { registerConfigTools } from "./tools/config.js";
 import { registerTemplateTools } from "./tools/templates.js";
@@ -244,7 +245,7 @@ questions with support_reply.
 
 There is no separate platform-side confirmation step — a tool call is the action.
 Destructive tools (project_delete, workspace_delete, service_delete, secrets_delete,
-domain_delete, volume_delete, sandbox_delete, sandbox_snapshot_delete, repo_delete) require confirm:true
+domain_delete, volume_delete, shared_volume_delete, sandbox_delete, sandbox_snapshot_delete, repo_delete) require confirm:true
 in the call itself since there's no interactive prompt in MCP; still get the user's
 explicit go-ahead in conversation before setting it. The same goes for tools that run or
 publish code or change a project in bulk: functions_deploy, functions_invoke, repo_commit,
@@ -307,6 +308,7 @@ export function getServer(accessToken: string, options: { profile?: ToolProfile 
   registerSecretsTools(server, ctx);
   registerDomainTools(server, ctx);
   registerVolumeTools(server, ctx);
+  registerSharedVolumeTools(server, ctx);
   registerGitTools(server, ctx);
   registerConfigTools(server, ctx);
   registerTemplateTools(server, ctx);

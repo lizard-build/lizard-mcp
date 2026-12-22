@@ -289,11 +289,11 @@ describe('real MCP transports against a local REST fixture', () => {
     ]);
   });
 
-  it('lists the same 103 tools over stdio and HTTP', async () => {
+  it('lists the same tools over stdio and HTTP', async () => {
     const stdio = await client.listTools();
     const http = await httpClient.listTools();
     expect(stdio.tools.map((tool) => tool.name).sort()).toEqual(http.tools.map((tool) => tool.name).sort());
-    expect(stdio.tools).toHaveLength(108);
+    expect(stdio.tools).toHaveLength(113);
     expect(stdio.tools.some((tool) => tool.name === 'ssh_exec')).toBe(false);
     for (const tool of stdio.tools) {
       expect(tool.title, tool.name).toBeTruthy();
@@ -746,6 +746,25 @@ describe('real MCP transports against a local REST fixture', () => {
     ]);
     expect((await client.listTools()).tools.find((t) => t.name === 'volume_resize')?.description).toContain('cannot shrink');
   });
+  it('creates, attaches, detaches and deletes shared volumes, and refuses to delete a mounted one', async () => {
+    reply = (call) => call.method === 'GET' && call.url === '/api/shared-volumes?projectId=p1'
+      ? { body: { volumes: [{ id: 'sv1', name: 'team', sizeGb: 5, attachments: [] }, { id: 'sv2', name: 'busy', sizeGb: 5, attachments: [{ sandboxId: 's9', path: '/mnt/b' }] }] } }
+      : { body: { ok: true } };
+    await invoke('shared_volume_create', { project: 'demo', name: 'team', sizeGb: 5 });
+    await invoke('shared_volume_attach', { project: 'demo', volume: 'team', sandboxId: 's1', path: '/mnt/team', readOnly: true });
+    await invoke('shared_volume_detach', { project: 'demo', volume: 'sv1', sandboxId: 's1' });
+    const busy = await invoke('shared_volume_delete', { project: 'demo', volume: 'busy', confirm: true });
+    expect(busy.isError).toBe(true);
+    expect(texts(busy)).toContain('s9');
+    expect((await invoke('shared_volume_delete', { project: 'demo', volume: 'team' })).isError).toBe(true);
+    await invoke('shared_volume_delete', { project: 'demo', volume: 'team', confirm: true });
+    expect(writes().map((w) => [w.method, w.url, w.body])).toEqual([
+      ['POST', '/api/shared-volumes', { projectId: 'p1', name: 'team', sizeGb: 5, region: 'us-east-1' }],
+      ['POST', '/api/sandboxes/s1/shared-volumes', { volumeId: 'sv1', path: '/mnt/team', readOnly: true }],
+      ['DELETE', '/api/sandboxes/s1/shared-volumes/sv1', undefined],
+      ['DELETE', '/api/shared-volumes/sv1', undefined],
+    ]);
+  });
   it('reads and sets workspace limits and resale prices, and deletes only empty workspaces', async () => {
     reply = (call) => call.url.endsWith('/resale-pricing') && call.method === 'GET'
       ? { body: { enabled: true, multipliers: { cpu: 2, memory: 2, storage: 1, egress: 1, objectStorage: 1, sandbox: 3 } } }
@@ -840,7 +859,7 @@ describe('real MCP transports against a local REST fixture', () => {
     const anonymous = makeClient();
     try {
       await anonymous.connect(new StdioClientTransport({ command: process.execPath, args: ['--import', 'tsx', 'src/stdio.ts'], cwd: process.cwd(), env: { ...env(), LIZARD_TOKEN: '', LIZARD_API_KEY: '' }, stderr: 'pipe' }));
-      expect((await anonymous.listTools()).tools).toHaveLength(108);
+      expect((await anonymous.listTools()).tools).toHaveLength(113);
       expect(texts(await anonymous.callTool({ name: 'whoami', arguments: {} }))).toContain('No Lizard API key');
     } finally { await anonymous.close(); }
   });

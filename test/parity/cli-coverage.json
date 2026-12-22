@@ -1,5 +1,5 @@
 {
-  "cliVersion": "4.0.133",
+  "cliVersion": "4.0.153",
   "note": "Every Lizard CLI command, and the Lizard MCP tools that do the same job. An empty mcp list says why. scripts/audit-cli.ts checks this against `lizard --help --json`; test/unit/parity.test.ts checks the tool names.",
   "mcpOnly": {
     "template_list": "Templates are in the dashboard and the API, not the Lizard CLI.",
@@ -1013,6 +1013,11 @@
         "sandbox_snapshot_list"
       ]
     },
+    "sandbox snapshot-update": {
+      "mcp": [
+        "sandbox_snapshot_update"
+      ]
+    },
     "sandbox snapshot-rm": {
       "mcp": [
         "sandbox_snapshot_delete"
@@ -1317,6 +1322,14 @@
     "gha migrate": {
       "mcp": [],
       "why": "Edits GitHub Actions workflow files in a local checkout; use the local CLI."
+    },
+    "gha project": {
+      "mcp": [],
+      "why": "Sets the project a repository's runner jobs bill to; this server has no tool for that API."
+    },
+    "gha capacity": {
+      "mcp": [],
+      "why": "For CI routers and scripts that pick a runner size; use the CLI there."
     },
     "gha jobs": {
       "mcp": [],

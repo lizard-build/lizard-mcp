@@ -17,6 +17,10 @@ const RUNTIMES: Record<string, string> = { python: "python3.13", node: "nodejs22
 
 interface Account { accountId: string; region: string }
 
+/** functions_logs returns at most this many lines, the newest; it reads at most LOG_PAGES_MAX pages. */
+const LOG_EVENTS_MAX = 500;
+const LOG_PAGES_MAX = 50;
+
 /** A path inside the function's zip: relative, forward slashes, no `..` (an archive entry must not escape the function root). */
 export const functionFilePath = z.string().min(1).max(1024).refine(
   (p) => !p.includes("\0") && !p.includes("\\") && !/^[A-Za-z]:/.test(p) && !p.replace(/^\/+/, "").split("/").includes(".."),
@@ -89,7 +93,7 @@ export function registerFunctionsTools(server: McpServer, ctx: ToolContext) {
     const res = await fetch(`${platformUrl()}/api/functions/accounts/${a.accountId}/aws/${path.replace(/^\//, "")}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(900_000) });
     const text = await res.text();
     let data: any; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-    if (!res.ok) throw new Error((data && (data.message || data.Message || data.error)) || `${res.status} ${res.statusText}`);
+    if (!res.ok) throw Object.assign(new Error((data && (data.message || data.Message || data.error)) || `${res.status} ${res.statusText}`), { status: res.status, type: data?.__type as string | undefined });
     return { data, headers: res.headers };
   }
   async function holding(projectId: string, name: string, region?: string): Promise<Account> {
@@ -204,8 +208,23 @@ export function registerFunctionsTools(server: McpServer, ctx: ToolContext) {
     handle(async ({ project, name, since_minutes, region }: any) => {
       const proj = await resolveProject(ctx.api, project);
       const a = await holding(proj.id, name, region);
-      const r = await aws(a, "POST", "", { logGroupName: `/aws/lambda/${name}`, startTime: Date.now() - since_minutes * 60_000, limit: 500 }, {}, "Logs_20140328.FilterLogEvents").catch(() => ({ data: { events: [] } }));
-      return { events: (r.data?.events ?? []).map((e: any) => ({ time: new Date(e.timestamp).toISOString(), message: e.message })) };
+      // FilterLogEvents pages oldest first: follow nextToken and keep the newest lines.
+      const startTime = Date.now() - since_minutes * 60_000;
+      let events: any[] = [];
+      let nextToken: string | undefined;
+      for (let page = 0; page < LOG_PAGES_MAX; page++) {
+        const r = await aws(a, "POST", "", { logGroupName: `/aws/lambda/${name}`, startTime, limit: LOG_EVENTS_MAX, ...(nextToken ? { nextToken } : {}) }, {}, "Logs_20140328.FilterLogEvents")
+          .catch((error: any) => {
+            // No log group yet (never invoked): no lines. Anything else is a real error.
+            if (error?.status === 404 || /ResourceNotFound/.test(String(error?.type ?? ""))) return { data: { events: [] } };
+            throw error;
+          });
+        events = events.concat(r.data?.events ?? []).slice(-LOG_EVENTS_MAX);
+        const next = r.data?.nextToken;
+        if (!next || next === nextToken) break;
+        nextToken = next;
+      }
+      return { events: events.map((e: any) => ({ time: new Date(e.timestamp).toISOString(), message: e.message })) };
     }),
   );
 

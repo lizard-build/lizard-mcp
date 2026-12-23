@@ -44,9 +44,14 @@ describe("bought-domain DNS", () => {
 
 describe("volumeRef", () => {
   it("sends ids as volumeId and names as volumeName", () => {
-    expect(volumeRef("fcv-123")).toEqual({ volumeId: "fcv-123" });
+    expect(volumeRef("fcv-V1StGXR8_Z5jdHi6")).toEqual({ volumeId: "fcv-V1StGXR8_Z5jdHi6" });
     expect(volumeRef("V1StGXR8_Z5jdHi6B-myT")).toEqual({ volumeId: "V1StGXR8_Z5jdHi6B-myT" });
     expect(volumeRef("data")).toEqual({ volumeName: "data" });
+  });
+  it("sends id-length names as volumeName: names are lowercase, fcv- ids have 16 characters", () => {
+    expect(volumeRef("agent-scratch-volume1")).toEqual({ volumeName: "agent-scratch-volume1" });
+    expect(volumeRef("fcv-cache")).toEqual({ volumeName: "fcv-cache" });
+    expect(volumeRef("fcv-123")).toEqual({ volumeName: "fcv-123" });
   });
 });
 

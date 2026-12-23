@@ -45,6 +45,18 @@ it('reports failed cleanup without retrying a command', async () => {
   await expect(pending).rejects.toThrow('Do not repeat');
   expect(fetch.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
 });
+it('destroys the sandbox when the platform answers 200 with an unknown outcome', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => init?.method === 'DELETE'
+    ? new Response(null, { status: 204 })
+    : Response.json({ stdout: '', stderr: 'Exec outcome unknown; do not retry with a new key', exitCode: -1, error: 'exec_outcome_unknown', operationId: 'op1', status: 'unknown' }));
+  await expect(execInSandbox(ctx, 'owned', 'run', '/workspace', 1000, new AbortController().signal)).rejects.toThrow('destroyed');
+  expect(fetch.mock.calls.map(call => call[1]?.method)).toEqual(['POST', 'DELETE']);
+});
+it('returns a completed command with a nonzero exit code as a result', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ stdout: 'out', stderr: '', exitCode: 2, operationId: 'op1', status: 'completed' }));
+  await expect(execInSandbox(ctx, 'owned', 'false', '/workspace', 1000, new AbortController().signal)).resolves.toMatchObject({ exitCode: 2, stdout: 'out' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
 it('preserves the sandbox when the platform rejects access before execution', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"Forbidden"}', { status: 403 }));
   await expect(execInSandbox(ctx, 'owned', 'ls', '/workspace', 1000, new AbortController().signal)).rejects.toThrow('Forbidden');

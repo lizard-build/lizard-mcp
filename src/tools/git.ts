@@ -29,9 +29,15 @@ export function registerGitTools(server: McpServer, ctx: ToolContext) {
       const svc = await resolveService(ctx.api, proj.id, service, scope);
       if (svc.kind !== "app") throw new Error(`"${service}" is not an app.`);
 
-      await ctx.api.post(withScope(`/api/projects/${proj.id}/config:apply`, scope), {
-        services: [{ name: svc.name, branch }],
-      });
+      const applied = await ctx.api.post<{ services?: { id?: string; status?: string }[] }>(
+        withScope(`/api/projects/${proj.id}/config:apply`, scope),
+        { services: [{ name: svc.name, branch }] },
+      );
+      // config:apply already redeploys a running app whose branch changed; a second
+      // /redeploy would cancel that build. Others (crashed, stopped, never built) need it.
+      if (applied?.services?.find((s) => s.id === svc.id)?.status === "running") {
+        return { id: svc.id, branch, status: "deploying" };
+      }
       const build = await ctx.api.post<{ id?: string }>(
         withScope(`/api/apps/${svc.id}/redeploy`, scope),
         undefined,

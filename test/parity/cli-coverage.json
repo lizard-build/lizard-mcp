@@ -57,14 +57,12 @@
       "why": "Handles credentials or payments; done in the browser or the user's own terminal."
     },
     "billing balance": {
-      "mcp": [
-        "billing_summary"
-      ]
+      "mcp": [],
+      "why": "Account credit balance and ledger (/api/billing/balance, /api/billing/transactions); no MCP tool reads them (billing_summary is workspace usage)."
     },
     "billing transactions": {
-      "mcp": [
-        "billing_summary"
-      ]
+      "mcp": [],
+      "why": "Account credit balance and ledger (/api/billing/balance, /api/billing/transactions); no MCP tool reads them (billing_summary is workspace usage)."
     },
     "billing payment-methods": {
       "mcp": [],

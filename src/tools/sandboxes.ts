@@ -75,18 +75,29 @@ async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean, w
   return value;
 }
 
-/** A volume name or an id: ids are what the platform generates (`fcv-…` or a 21-character nanoid). */
+/**
+ * A volume name or an id: ids are what the platform generates (`fcv-` and a 16-character nanoid,
+ * or a 21-character nanoid). Names are lowercase (VOLUME_NAME_RE), so a 21-character id must hold
+ * an uppercase letter, as lizard-cli's looksLikeId: a name like "agent-scratch-volume1" sent as
+ * volumeId is looked up by id only and comes back "Volume not found".
+ */
 export function volumeRef(volume: string): { volumeId: string } | { volumeName: string } {
-  return /^fcv-/.test(volume) || /^[A-Za-z0-9_-]{21}$/.test(volume) ? { volumeId: volume } : { volumeName: volume };
+  return /^fcv-[A-Za-z0-9_-]{16}$/.test(volume) || (/^[A-Za-z0-9_-]{21}$/.test(volume) && /[A-Z]/.test(volume))
+    ? { volumeId: volume } : { volumeName: volume };
 }
 
 export async function execInSandbox(ctx: ToolContext, sandboxId: string, command: string, cwd: string, timeoutMs: number, signal: AbortSignal, envs?: Record<string, string>) {
   signal.throwIfAborted();
   if (!ctx.accessToken) throw new Error(NO_TOKEN_MESSAGE);
   try {
-    const result = await request<{ stdout: string; stderr: string; exitCode: number; truncated?: boolean }>(ctx, `${route(sandboxId)}/exec`, "POST", {
+    const result = await request<{ stdout: string; stderr: string; exitCode: number; truncated?: boolean; error?: string; status?: string }>(ctx, `${route(sandboxId)}/exec`, "POST", {
       cmd: command, workdir: cwd, timeoutMs, ...(envs && Object.keys(envs).length ? { envs } : {}),
     }, AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]));
+    // The platform answers 200 with exitCode -1 when it lost track of the command: the same as
+    // a failed request, so it takes the cleanup path below.
+    if (result.error === "exec_outcome_unknown" || (result.status !== undefined && result.status !== "completed")) {
+      throw new Error("Command outcome is unknown; do not repeat the command.");
+    }
     const stdout = clip(result.stdout);
     const stderr = clip(result.stderr);
     return { sandboxId, exitCode: result.exitCode, stdout: stdout.text, stderr: stderr.text, truncated: !!result.truncated || stdout.truncated || stderr.truncated };
@@ -146,7 +157,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
       "onTimeout pause pauses the sandbox at the end of its lifetime instead of deleting it (files kept; a resume runs with no lifetime until sandbox_set_timeout sets one); not on the trial (TRIAL_ON_TIMEOUT_PAUSE). " +
       "idleTimeoutMs pauses it (files kept, running programs stop) once it has been idle that long: almost no CPU, almost nothing sent, no calls on it; not every account has it yet (IDLE_PAUSE_UNAVAILABLE). " +
-      "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it and set the schedule right after. " +
+      "A schedule can only be set in a sandbox's first 15 minutes: when the user wants a scheduled sandbox, create it with onTimeout pause (otherwise it is deleted at the end of its lifetime, often before the first run, and its schedules with it) and set the schedule right after. " +
       "No host files, environment variables, or API key are copied into it. Get the user's approval before creating it; do not retry an uncertain response blindly.",
     inputSchema: {
       project: z.string().min(1),
@@ -289,10 +300,12 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       const queued = await ctx.api.post<{ status?: string }>(`${route(sandboxId)}/${op}`, {});
       const target = op === "pause" ? "paused" : "running";
       const final = await waitFor(
-        () => ctx.api.get<{ id: string; status: string }>(route(sandboxId)),
+        () => ctx.api.get<{ id: string; status: string; pauseError?: string | null }>(route(sandboxId)),
         (s) => s.status === target,
         120_000,
-        (s) => (["running", "pausing", "paused", "resuming"].includes(s.status) ? null : `Sandbox ${sandboxId} is ${s.status}.`),
+        // A failed pause goes back to running and a failed resume back to paused, with pauseError set.
+        (s) => s.pauseError ? `Sandbox ${sandboxId} ${op} failed: ${s.pauseError}`
+          : (["running", "pausing", "paused", "resuming"].includes(s.status) ? null : `Sandbox ${sandboxId} is ${s.status}.`),
       );
       return { sandboxId, status: final.status, ...(final.status !== target ? { note: `Still ${final.status}; check again with sandbox_show.` } : {}), queued: redactServiceDetails(queued) };
     }));
@@ -418,7 +431,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
 
   server.registerTool("sandbox_schedule", {
     title: "Schedule sandbox runs",
-    description: "Run a prompt (the coding agent) or a shell command in a sandbox on a schedule: each run wakes the sandbox if it is paused, runs, and puts it back to sleep, so the user pays only while it is awake. A sandbox already running is left running. Files in /workspace carry over between runs. A run still going when the next is due makes that one skip; five failures in a row switch the schedule off. The sandbox must not expire: a sandbox with a lifetime is deleted when it runs out, schedules with it. Get the user's approval first: every run uses billed compute (and model usage for prompts). Only in the sandbox's first 15 minutes: an older sandbox answers SCHEDULE_ONLY_AT_CREATE (create a new sandbox and schedule it right away; its existing schedules can still be changed, run and deleted). A prompt needs a sandbox made from an agent template (claude, codex, opencode, pi, prime), otherwise AGENT_NOT_IN_SANDBOX; a command works on any template.",
+    description: "Run a prompt (the coding agent) or a shell command in a sandbox on a schedule: each run wakes the sandbox if it is paused, runs, and puts it back to sleep, so the user pays only while it is awake. A sandbox already running is left running. Files in /workspace carry over between runs. A run still going when the next is due makes that one skip; five failures in a row switch the schedule off. The sandbox must not expire: a sandbox with a lifetime is deleted when it runs out, schedules with it, unless it was created with onTimeout pause (sandbox_create) or set so with sandbox_set_timeout; the default 5-minute lifetime ends before an every-10m schedule's first run. Get the user's approval first: every run uses billed compute (and model usage for prompts). Only in the sandbox's first 15 minutes: an older sandbox answers SCHEDULE_ONLY_AT_CREATE (create a new sandbox and schedule it right away; its existing schedules can still be changed, run and deleted). A prompt needs a sandbox made from an agent template (claude, codex, opencode, pi, prime), otherwise AGENT_NOT_IN_SANDBOX; a command works on any template.",
     inputSchema: { sandboxId: id, ...scheduleFields, confirm: z.literal(true) },
     annotations: { title: "Schedule sandbox runs", ...write },
   }, handle(async ({ sandboxId, confirm: _c, ...body }) => {

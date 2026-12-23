@@ -1,7 +1,7 @@
 // Live audit: calls every Lizard MCP tool against the real platform and checks what comes back.
 //
 //   LIZARD_TOKEN=liz_... npm run audit:live [-- --only account,git,services,volumes,sandbox,templates,bulk,negative]
-//                                           [--url https://host/mcp] [--region eu-west-lim-a] [--keep]
+//                                           [--url https://host/mcp] [--region us-east-1] [--keep]
 //
 // Without --url it starts this checkout's HTTP server (src/index.ts) on a free local port, pointed at
 // PLATFORM_URL (default https://lizard.build), and also checks stdio lists the same tools. With --url it
@@ -21,7 +21,8 @@ const argv = process.argv.slice(2);
 const opt = (name: string) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : undefined);
 const only = opt("only")?.split(",");
 const keep = argv.includes("--keep");
-const region = opt("region") ?? "eu-west-lim-a";
+// us-east-1: new sandbox volumes are not offered in every region (eu-west-lim-a refused them on 2026-12-23).
+const region = opt("region") ?? "us-east-1";
 const remoteUrl = opt("url");
 const token = process.env.LIZARD_TOKEN || process.env.LIZARD_API_KEY || "";
 const platformUrl = process.env.PLATFORM_URL || "https://lizard.build";
@@ -397,7 +398,9 @@ async function volumesAndSandboxes() {
       await step("sandbox_snapshot_list", { project: S.project }, "lists it", { check: (r) => (r.text.includes(S.snap) ? undefined : "missing") });
     }
     if (S.snap) {
-      await step("sandbox_create", { project: S.project, snapshotId: S.snap, size: "large", confirm: true }, "refuses a size with a snapshot", { error: /size/ });
+      // Since 2026-11-11 a snapshot starts at any size: check the size is taken, then remove that copy.
+      const sized = await step("sandbox_create", { project: S.project, snapshotId: S.snap, size: "large", lifetimeMs: 600_000, confirm: true }, "starts from the snapshot at another size", { check: (r) => (r.sc?.sandboxId ? undefined : "no id") });
+      if (sized.sc?.sandboxId) await step("sandbox_delete", { sandboxId: sized.sc.sandboxId, confirm: true }, "deletes the resized copy", { check: (r) => (r.sc?.deleted === true ? undefined : JSON.stringify(r.sc)) });
       const restored = await step("sandbox_create", { project: S.project, snapshotId: S.snap, lifetimeMs: 600_000, confirm: true }, "starts a sandbox from the snapshot", { check: (r) => (r.sc?.sandboxId ? undefined : "no id") });
       S.restored = restored.sc?.sandboxId;
       if (S.restored) {

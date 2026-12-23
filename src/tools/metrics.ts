@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolContext } from "../server.js";
-import { billingPageUrl, withQuery, withScope } from "../lib/api.js";
+import { APIError, billingPageUrl, withQuery, withScope } from "../lib/api.js";
 import { resolveProject, resolveService } from "../lib/resolve.js";
 import { handle } from "../lib/tool-helpers.js";
 
@@ -77,9 +77,15 @@ export function registerMetricsTools(server: McpServer, ctx: ToolContext) {
     handle(async ({ workspaceId }) => {
       const [summary, live] = await Promise.all([
         ctx.api.get(withQuery("/api/billing/summary", { workspaceId })),
-        ctx.api.get(withQuery("/api/billing/live", { workspaceId })),
+        // Live spend is for the workspace owner only (403 for other members); they still get the summary.
+        ctx.api.get(withQuery("/api/billing/live", { workspaceId })).catch((error: unknown) => {
+          if (error instanceof APIError && error.status === 403) return null;
+          throw error;
+        }),
       ]);
-      return { summary, live };
+      return live === null
+        ? { summary, live: null, note: "Live spend is shown to the workspace owner only." }
+        : { summary, live };
     }),
   );
 }

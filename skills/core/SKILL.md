@@ -303,7 +303,7 @@ wakes by itself until it is resumed.
 A sandbox is a Firecracker microVM for running code, separate from app services.
 `sandbox_create` takes an explicit project, a finite `lifetimeMs` (default 5 minutes, at
 most a day) and `confirm: true`; `template` (default `interpreter`; also `base`, `codex`,
-`claude`, `opencode`, `pi`, `prime`, `desktop`) and `size` (`mini`, `small`, `medium`,
+`claude`, `desktop`) and `size` (`mini`, `small`, `medium`,
 `large`) are optional. `mini` (1 vCPU / 2 GB) works only with the `base`, `claude`,
 `codex` and `interpreter` templates and no volume. It starts in `us-east-1` unless `region` names another; with `volume` or
 `snapshotId` it starts in their region. Then `sandbox_write_file`, `sandbox_exec`, `sandbox_read_file` and

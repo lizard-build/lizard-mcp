@@ -150,8 +150,8 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       "Create a sandbox (a Firecracker microVM) in an explicit project. Uses billed cloud resources and returns its ID. " +
       "Access credentials are masked; use sandbox_reveal only when the user asks for them. " +
       "Defaults: template interpreter, size small (2 vCPU / 4 GB), a 5-minute lifetime; expiry deletes its files unless a volume is attached. " +
-      "Other templates: base, codex, claude, desktop (the server checks the name). " +
-      "Sizes: nano (0.5 vCPU / 1 GB; only the base, claude and codex templates), mini (1 vCPU / 2 GB; only base, claude, codex and interpreter), small, medium (4 vCPU / 8 GB), large (8 vCPU / 16 GB), big (16 vCPU / 32 GB; paid plans only; base, claude, codex, interpreter and desktop). Nano, mini and big take no volume. " +
+      "Other templates: base, codex, claude, desktop, t3os (Ubuntu 26.04 with T3 Code and a screen and Chrome for each agent session; size medium or larger, us-east-1 only) (the server checks the name). " +
+      "Sizes: nano (0.5 vCPU / 1 GB; only the base, claude and codex templates), mini (1 vCPU / 2 GB; only base, claude, codex and interpreter), small, medium (4 vCPU / 8 GB), large (8 vCPU / 16 GB), big (16 vCPU / 32 GB; paid plans only; base, claude, codex, interpreter, desktop and t3os). Nano, mini and big take no volume. " +
       "The trial runs 1 Small, 2 Mini and 2 Nano at a time, US regions only, and deletes each sandbox after 1 hour at most (lifetimeMs above 3,600,000 fails with TRIAL_SANDBOX_LIFETIME); Medium, Large, Big and longer lifetimes unlock after the first payment. " +
       "Pass snapshotId to start from a snapshot taken in this project, or from an account-wide snapshot of any project of any workspace with the same owner (pass the project to start it in; it starts at the snapshot's size unless size is given: a snapshot taken since 2026-11-11 starts at any size, an older one keeps its own and the answer says sizeNotChanged; it starts in the snapshot's region; otherwise a snapshot of another project is refused, as is one of another owner: SNAPSHOT_SCOPE) and volume to mount a persistent volume. " +
       "Pass environment to start with the variables of one of the project's named sandbox environments instead of its default ones (set up in the dashboard under Sandboxes, Environment, or with the Lizard CLI; an unknown name is refused; not with snapshotId). " +
@@ -163,7 +163,7 @@ export function registerSandboxTools(server: McpServer, ctx: ToolContext) {
       project: z.string().min(1),
       lifetimeMs: lifetime.default(300000).describe("Lifetime in ms, 60,000 to 86,400,000 (a day; at most 3,600,000 on the trial); extend later with sandbox_set_timeout"),
       template: z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/).optional().describe("Template name; default interpreter"),
-      size: z.enum(["nano", "mini", "small", "medium", "large", "big"]).optional().describe("Default small; nano only for base, claude or codex, mini also interpreter, big also interpreter or desktop (paid plans); none of the three with a volume; with snapshotId, default the snapshot's size"),
+      size: z.enum(["nano", "mini", "small", "medium", "large", "big"]).optional().describe("Default small; nano only for base, claude or codex, mini also interpreter, big also interpreter, desktop or t3os (paid plans); t3os needs medium or larger; none of the three with a volume; with snapshotId, default the snapshot's size"),
       region: z.string().min(1).optional().describe(`Region code (region_list); default ${DEFAULT_SANDBOX_REGION}, or the volume's or snapshot's region`),
       volume: z.string().min(1).optional().describe("Persistent volume name or ID in the same project"),
       snapshotId: snapshotId.optional(),

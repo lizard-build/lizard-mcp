@@ -114,17 +114,16 @@ another region with `TRIAL_SANDBOX_REGION`, and a second Small or a third Mini o
 `TRIAL_SIZE_RUNNING` (pause or delete one, or use the other size). A trial sandbox lives
 1 hour at most, then it is deleted: a longer lifetime fails with `TRIAL_SANDBOX_LIFETIME`, and
 `sandbox_set_timeout` cannot extend it past 1 hour from its creation (`latestExpiresAt`).
-Paid accounts' sandbox limits count vCPU of running sandboxes (Mini 1, Small 2,
-Medium 4, Large 8, Big 16; paused ones don't count), across all of the owner's workspaces:
+Paid accounts' sandbox limits count vCPU of running sandboxes (Nano 0.5, Mini 1,
+Small 2, Medium 4, Large 8, Big 16; paused ones don't count), across all of the owner's workspaces:
 
 | Tier | vCPU at once | or Nano | or Small / Medium / Large / Big, one size only |
 |---|---|---|---|
-| Pro | 60 | 100 | 30 / 15 / 7 / 3 |
-| Pro 5x | 330 | 500 | 165 / 82 / 41 / 20 |
-| Pro 10x | 660 | 1,000 | 330 / 165 / 82 / 41 |
-| Pro 25x | 1,800 | 2,500 | 900 / 450 / 225 / 112 |
+| Pro | 60 | 120 | 30 / 15 / 7 / 3 |
+| Pro 5x | 330 | 660 | 165 / 82 / 41 / 20 |
+| Pro 10x | 660 | 1,320 | 330 / 165 / 82 / 41 |
+| Pro 25x | 1,800 | 3,600 | 900 / 450 / 225 / 112 |
 
-In a mix, a Nano takes the plan's vCPU divided by its Nano (0.6 vCPU on Pro).
 Past the limit, a sandbox create,
 fork or resume fails with `SANDBOX_LIMIT_REACHED`; `structuredContent.error` has
 `unit` (`vcpu`), `limit`, `running` and `needed`. Pause or delete an idle sandbox,

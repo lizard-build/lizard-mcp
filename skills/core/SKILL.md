@@ -107,11 +107,10 @@ next charge, an unpaid invoice, and `billingUrl`. Use it when a create fails wit
 for, change or cancel a plan: give the user the link, never ask for card details in
 chat, and retry the failed call after they say they are done.
 
-The trial runs 1 Small, 2 Mini and 2 Nano at a time (US regions only); Medium, Large and
-Big unlock after the first payment. On the trial, Medium fails with `TRIAL_SANDBOX_SIZE`,
-Large or Big with `SANDBOX_SIZE_NOT_ALLOWED`,
-another region with `TRIAL_SANDBOX_REGION`, and a second Small or a third Mini or Nano with
-`TRIAL_SIZE_RUNNING` (pause or delete one, or use the other size). A trial sandbox lives
+The trial runs up to 4 vCPU of sandboxes at a time (1 Medium, 2 Small, 4 Mini or 8 Nano, or a mix),
+US regions only; Large and Big unlock after the first payment. On the trial, Large or Big fails
+with `SANDBOX_SIZE_NOT_ALLOWED`, another region with `TRIAL_SANDBOX_REGION`, and a sandbox that
+would go over 4 vCPU with `TRIAL_SIZE_RUNNING` (pause or delete one). A trial sandbox lives
 1 hour at most, then it is deleted: a longer lifetime fails with `TRIAL_SANDBOX_LIFETIME`, and
 `sandbox_set_timeout` cannot extend it past 1 hour from its creation (`latestExpiresAt`).
 Paid accounts' sandbox limits count vCPU of running sandboxes (Nano 0.5, Mini 1,

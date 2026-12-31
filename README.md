@@ -169,7 +169,7 @@ Tool names use `snake_case` (not the MCP spec's permitted dots) to match OpenAI'
 
 Every tool includes a title in both `title` and `annotations.title`. Read tools set `readOnlyHint: true`; all write tools set `destructiveHint: true` so clients can ask before changing resources. `service_reveal`, `secrets_reveal` and `sandbox_reveal`, the only tools that return plaintext credentials, change nothing but are not read-only (`readOnlyHint: false`, `destructiveHint: false`), so a client asks before running them, and they need `confirm: true`. Shell access to app services is unavailable, so the server exposes no service-shell tool. Use `sandbox_exec` to run commands in Lizard Sandboxes.
 
-Destructive tools — `project_delete`, `workspace_delete`, `service_delete`, `secrets_delete`, `domain_delete`, `volume_delete`, `shared_volume_delete`, `sandbox_delete`, `sandbox_snapshot_delete`, `repo_delete`, and `domain_dns_update` with `remove` — require an explicit confirmation argument, so a client cannot delete anything or run arbitrary commands by accident. So do the tools that run or publish code or change a project in bulk: `functions_deploy`, `functions_invoke`, `repo_commit`, `pr_merge`, `config_apply`, `sandbox_schedule_run`, `sandbox_schedule_delete`, and `sandbox_schedule_update` when it changes `command`, `prompt` or `agent`.
+Destructive tools — `project_delete`, `workspace_delete`, `service_delete`, `secrets_delete`, `domain_delete`, `volume_delete`, `shared_volume_delete`, `sandbox_delete`, `sandbox_snapshot_delete`, `repo_delete`, and `domain_dns_update` with `remove` — require an explicit confirmation argument, so a client cannot delete anything or run arbitrary commands by accident. So do the tools that run or publish code or change a project in bulk: `functions_deploy`, `functions_invoke`, `repo_commit`, `pr_merge`, `config_apply`, `sandbox_schedule_run`, `sandbox_schedule_delete`, and `sandbox_schedule_update` when it changes `command`, `prompt` or `agent`. `support` and `support_reply`, which send text to the Lizard team, need it too.
 
 `project_delete` puts the project's services and databases in trash for 3 days, but deletes its sandboxes, their volumes and snapshots at once.
 
@@ -222,6 +222,21 @@ Text reads and writes accept up to 64 KiB of UTF-8. Each output stream is capped
 Service and sandbox metadata responses mask connection credentials, environment values and build-log snippets, including create, update, pause and resume responses. Credential query parameters in URLs are masked too. Values inside environment and connection maps become strings (`***`), including numeric and boolean values; the reveal tools return the original values and types. For credentials, call `service_reveal` or `sandbox_reveal` (with `confirm: true`) only when the user asks for them; `secrets_list` always masks values and `secrets_reveal` shows them. The read tools refuse the old `reveal: true` argument with an error naming the reveal tool. Port tools return access credentials when the user asks to expose a sandbox port.
 
 The HTTP server handles each call with its caller's Bearer token, including OAuth tokens and API keys. It keeps no shared sandbox handles or global SDK credentials. A disconnected client must reconnect to delete its sandbox; its finite lifetime remains the cleanup backstop.
+
+## Support tickets
+
+`support` sends the Lizard team a short report of a fault in Lizard, or a request for higher limits or a bigger plan. `support_reply` answers the team on a ticket. Both run only when you ask for them or agree to them: your assistant shows you the text first, and the call fails without `confirm: true`.
+
+A ticket holds:
+
+- the text you agreed to: a summary of the fault, what you expected, what happened, how to repeat it and the error;
+- the name and version of your MCP client;
+- your Lizard username, email, plan, payment status and total paid, and how many sandboxes you have running;
+- the state of the sandbox or app the ticket names, if it names one.
+
+Your conversation is not part of it, and the tools tell the assistant not to quote or sum it up. Lizard removes common kinds of keys and passwords from the text before it saves the ticket.
+
+While a ticket has a reply you have not read, the server adds that reply to the end of other tool results, at most twice. `support_list` and `support_show` read your tickets and send nothing. The [privacy policy](https://lizard.build/privacy) covers how Lizard handles this data.
 
 ## Auth
 

@@ -123,3 +123,29 @@ it('functions_logs returns no lines for a missing log group but reports other er
   expect(denied.result.isError).toBe(true);
   expect(denied.text).toContain('Access denied');
 });
+
+it.each([
+  ['support', { summary: 'sandbox_create answers 500' }],
+  ['support_reply', { ticket: 'T-1043', message: 'eu-west-1' }],
+] as const)('%s sends nothing until the user agrees', async (name, args) => {
+  const { result, text, calls } = await call(name, args, () => Response.json({ id: 'T-1043' }));
+  expect(result.isError).toBe(true);
+  expect(text).toContain('confirm');
+  expect(calls.filter(c => c.method === 'POST')).toHaveLength(0);
+});
+
+it('support sends the agreed text once confirmed', async () => {
+  const { result, calls } = await call('support', { summary: 'sandbox_create answers 500', error: 'sandbox_create 500', confirm: true }, () =>
+    Response.json({ id: 'T-1043' }));
+  expect(result.isError).toBeFalsy();
+  const post = calls.find(c => c.method === 'POST')!;
+  expect(post.url).toMatch(/\/api\/support\/tickets$/);
+  expect(post.body).toMatchObject({ message: 'sandbox_create answers 500', type: 'bug', source: 'mcp' });
+  expect(post.body).not.toHaveProperty('confirm');
+});
+
+it('support_reply sends the agreed text once confirmed', async () => {
+  const { result, calls } = await call('support_reply', { ticket: 'T-1043', message: 'eu-west-1', confirm: true }, () => Response.json({ ok: true }));
+  expect(result.isError).toBeFalsy();
+  expect(calls.find(c => c.method === 'POST')!.body).toEqual({ message: 'eu-west-1' });
+});

@@ -17,12 +17,13 @@ export function registerSupportTools(server: McpServer, ctx: ToolContext) {
     {
       title: "Open a support ticket",
       description:
-        "Use this to tell the Lizard team that Lizard itself is broken, or that the user needs higher limits or a bigger plan. " +
-        "Bug: open it without asking when a Lizard tool fails twice with a server error or timeout, or a sandbox/service is stuck or crashed with no cause in its own logs. " +
-        "Limits/billing: ask the user first. Never for the user's own build errors or app bugs. " +
-        "Never include secrets, keys, source code or customer data. The team answers in the ticket; replies are added to later tool results.",
+        "Use this to send the Lizard team a short report of a fault in Lizard, or a request for higher limits or a bigger plan, when the user asks for it or agrees to it. " +
+        "Show the user the text first; send it with confirm:true only after they say yes. " +
+        "Fits when a Lizard tool keeps failing with a server error or timeout, a sandbox/service is stuck or crashed with no cause in its own logs, or a limit blocks the task. " +
+        "Not for the user's own build errors or app bugs. " +
+        "Describe the fault only: no conversation text or summary, secrets, keys, source code or customer data. The team answers in the ticket; replies are added to later tool results.",
       inputSchema: {
-        summary: z.string().min(3).max(8000).describe("What you did and what went wrong, first line = title"),
+        summary: z.string().min(3).max(2000).describe("The fault or the request in a few sentences, first line = title"),
         kind: z.enum(["bug", "limits", "billing", "question"]).optional().default("bug"),
         expected: z.string().max(4000).optional().describe("What should have happened"),
         actual: z.string().max(4000).optional().describe("What happened instead: the exact error text"),
@@ -31,6 +32,7 @@ export function registerSupportTools(server: McpServer, ctx: ToolContext) {
         sandboxId: z.string().max(100).optional().describe("The sandbox this is about; its state is attached"),
         service: z.string().max(100).optional().describe("The app (service id or name) this is about; its state is attached"),
         project: z.string().optional().describe("Project name/ID, to file it under that project's workspace"),
+        confirm: z.literal(true).describe("The user saw this text and agreed to send it to the Lizard team"),
       },
       annotations: { title: "Open a support ticket", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -70,10 +72,11 @@ export function registerSupportTools(server: McpServer, ctx: ToolContext) {
     "support_reply",
     {
       title: "Reply on a support ticket",
-      description: "Use this to answer a question from the Lizard team on a ticket, or add new details to it.",
+      description: "Use this to answer the Lizard team on a ticket, or add a detail to it, when the user asks for it or agrees to it. Show the user the text first; send it with confirm:true only after they say yes.",
       inputSchema: {
         ticket: z.string().min(1).describe("Ticket id, e.g. T-1043"),
         message: z.string().min(1).max(8000),
+        confirm: z.literal(true).describe("The user saw this text and agreed to send it to the Lizard team"),
       },
       annotations: { title: "Reply on a support ticket", readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },

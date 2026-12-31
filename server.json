@@ -7,12 +7,12 @@
     "url": "https://github.com/lizard-build/lizard-mcp",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "0.2.28",
   "websiteUrl": "https://lizard.build/sandboxes",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://employ-woman-g1q2.us-east-1.onlizard.com/mcp"
+      "url": "https://lizard.build/mcp"
     }
   ]
 }

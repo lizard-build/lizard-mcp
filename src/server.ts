@@ -228,16 +228,17 @@ down, or ask the owner to raise the limit.
 
 ## Support
 
-When Lizard itself is broken, open a ticket with the support tool instead of working around it
-silently: a tool fails twice with a server error or timeout, or a sandbox or service is stuck or
-crashed with no cause in its own logs. Do that without asking (it describes Lizard's failure, not
-the user's code), then tell the user the ticket id. When a plan or limit blocks the task and the
-user needs more (vCPU, regions, sizes, a bigger plan), ask the user first, then open one with
-kind "limits" or "billing". Fill expected, actual and repro; never include secrets, keys, source
-code or customer data. Filing the same problem again returns similarId instead of a new ticket.
-Never open tickets for the user's own build errors or app bugs. The team's replies are added to
-the end of later tool results ("📬 Lizard support replied on T-…"): tell the user, and answer
-questions with support_reply.
+The support tool sends the Lizard team a short report of a fault in Lizard, or a request for
+higher limits or a bigger plan. It runs only when the user asks for it or agrees to it. When a
+tool keeps failing with a server error or timeout, a sandbox or service is stuck or crashed with
+no cause in its own logs, or a plan or limit blocks the task, tell the user and offer to open a
+ticket. Show them the text, then send it with confirm:true once they say yes, and give them the
+ticket id. Use kind "limits" or "billing" for plans and limits. Describe the fault only (expected,
+actual, repro): no conversation text or summary, secrets, keys, source code or customer data.
+Filing the same problem again returns similarId instead of a new ticket. Tickets are not for the
+user's own build errors or app bugs. The team's replies are added to the end of later tool
+results ("📬 Lizard support replied on T-…"): tell the user what they say, and send an answer with
+support_reply only after the user agrees to its text.
 
 ## Writes are immediate and real
 
@@ -248,7 +249,8 @@ in the call itself since there's no interactive prompt in MCP; still get the use
 explicit go-ahead in conversation before setting it. The same goes for tools that run or
 publish code or change a project in bulk: functions_deploy, functions_invoke, repo_commit,
 pr_merge, config_apply, sandbox_schedule_run, sandbox_schedule_delete, and
-sandbox_schedule_update when it changes command, prompt or agent. All write tools declare
+sandbox_schedule_update when it changes command, prompt or agent, and for the tools that write
+to the Lizard team: support and support_reply. All write tools declare
 destructiveHint:true so clients can ask before changing resources. Read tools mask
 credentials; service_reveal, secrets_reveal and sandbox_reveal show them, need confirm:true,
 and are for when the user explicitly asks to see the values. Shell access to

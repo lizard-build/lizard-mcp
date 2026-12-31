@@ -51,7 +51,7 @@ export async function supportNotice(api: ApiClient, accessToken: string, now = D
         st.shown.set(`${t.ticket}@${m.at}`, (st.shown.get(`${t.ticket}@${m.at}`) ?? 0) + 1);
         out.push(`${m.from}: ${m.body}`);
       }
-      out.push(`Answer with support_reply (ticket "${t.ticket}"); support_show shows the whole thread. Tell the user what support said.`);
+      out.push(`Tell the user what support said. support_show shows the whole thread; if the user wants to answer, use support_reply (ticket "${t.ticket}").`);
     }
     return out.length ? out.join("\n") : null;
   } catch {

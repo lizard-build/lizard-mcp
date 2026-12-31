@@ -89,8 +89,7 @@ up. Pro 5x ($99/month, $99 of usage), Pro 10x ($199/month, $199) and Pro 25x
 ($499/month, $499; called Pro 20x before December 16, 2026) work the same way, run more
 Sandboxes at once and have no start limits; they have no trial. A new account starts with a 7-day
 trial with $5 of usage; it needs a card, and nothing is charged until the trial ends. Enterprise accounts pay as you go, invoiced
-monthly. Accounts on the old prepaid credits (`plan: "payg"`) keep working until
-November 1, 2026. There are no top-ups and no crypto or x402 payments.
+monthly. There are no top-ups and no crypto or x402 payments.
 
 When the account needs a plan or a payment, every create (`service_create`,
 `addon_create`, `template_deploy`, `domain_attach`, redeploys) fails with code
@@ -303,9 +302,10 @@ wakes by itself until it is resumed.
 A sandbox is a Firecracker microVM for running code, separate from app services.
 `sandbox_create` takes an explicit project, a finite `lifetimeMs` (default 5 minutes, at
 most a day) and `confirm: true`; `template` (default `interpreter`; also `base`, `codex`,
-`claude`, `desktop`, and `t3os`, which needs `medium` or larger) and `size` (`mini`, `small`, `medium`,
-`large`) are optional. `mini` (1 vCPU / 2 GB) works only with the `base`, `claude`,
-`codex` and `interpreter` templates and no volume. It starts in `us-east-1` unless `region` names another; with `volume` or
+`claude`, `desktop`, and `t3os`, which needs `medium` or larger) and `size` (`nano`, `mini`, `small`,
+`medium`, `large`, `big`; default `small`) are optional. `nano` (0.5 vCPU) works only with the `base`,
+`claude` and `codex` templates, `mini` (1 vCPU / 2 GB) with those and `interpreter`, and `big` (16 vCPU)
+needs a paid plan. None of these three takes a volume. It starts in `us-east-1` unless `region` names another; with `volume` or
 `snapshotId` it starts in their region. Then `sandbox_write_file`, `sandbox_exec`, `sandbox_read_file` and
 `sandbox_list_files` work inside it, and `sandbox_delete` ends it. Every create needs
 the user's approval: sandboxes are billed.

@@ -1,0 +1,16 @@
+{
+  "name": "lizard",
+  "owner": {
+    "name": "Lizard"
+  },
+  "metadata": {
+    "description": "Lizard plugin for coding agents"
+  },
+  "plugins": [
+    {
+      "name": "lizard",
+      "source": "./plugins/lizard",
+      "description": "Run code in Lizard Sandboxes, deploy apps and manage databases on Lizard (lizard.build)."
+    }
+  ]
+}

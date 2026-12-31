@@ -22,5 +22,8 @@
     "ci",
     "mcp"
   ],
-  "privacyPolicyUrl": "https://lizard.build/privacy"
+  "privacyPolicyUrl": "https://lizard.build/privacy",
+  "supportUrl": "https://lizard.build/support",
+  "documentationUrl": "https://lizard.build/docs/agents/",
+  "termsOfServiceUrl": "https://lizard.build/terms"
 }

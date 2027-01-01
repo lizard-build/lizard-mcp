@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lizard": {
+      "type": "http",
+      "url": "https://lizard.build/mcp"
+    }
+  }
+}

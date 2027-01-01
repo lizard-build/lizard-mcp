@@ -1,0 +1,25 @@
+{
+  "name": "lizard",
+  "displayName": "Lizard",
+  "version": "1.0.0",
+  "description": "Run code in Lizard Sandboxes, deploy apps and manage databases on Lizard (lizard.build).",
+  "author": {
+    "name": "Lizard"
+  },
+  "homepage": "https://lizard.build/docs/agents/",
+  "repository": "https://github.com/lizard-build/lizard-mcp",
+  "license": "MIT",
+  "keywords": [
+    "sandbox",
+    "code-execution",
+    "deploy",
+    "hosting",
+    "postgres",
+    "redis",
+    "object-storage",
+    "git",
+    "ci",
+    "mcp"
+  ],
+  "logo": "assets/logo.png"
+}

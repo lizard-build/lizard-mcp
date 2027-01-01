@@ -38,6 +38,13 @@ claude mcp add --transport http lizard https://lizard.build/mcp \
   --header "Authorization: Bearer liz_your_key"
 ```
 
+To get the server and its usage guide together, install the plugin from
+[`plugins/lizard`](plugins/lizard):
+
+```
+/plugin install lizard --marketplace lizard-build/lizard-mcp
+```
+
 ### Cline
 
 Follow [the Cline installation guide](llms-install.md) to connect the hosted

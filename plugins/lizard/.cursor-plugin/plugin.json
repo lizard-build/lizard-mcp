@@ -1,7 +1,7 @@
 {
   "name": "lizard-build",
   "displayName": "Lizard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Run code in Lizard Sandboxes, deploy apps and manage databases on Lizard (lizard.build).",
   "author": {
     "name": "Lizard"
@@ -20,6 +20,5 @@
     "git",
     "ci",
     "mcp"
-  ],
-  "logo": "assets/logo.png"
+  ]
 }

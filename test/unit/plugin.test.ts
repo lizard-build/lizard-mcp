@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // plugins/lizard is what the Claude and Cursor directories install. Both read only that
@@ -26,5 +26,14 @@ describe("plugins/lizard", () => {
     const servers = { mcpServers: { lizard: { type: "http", url: "https://lizard.build/mcp" } } };
     expect(json("plugins/lizard/.mcp.json")).toEqual(servers);
     expect(json("plugins/lizard/mcp.json")).toEqual(servers);
+  });
+  // Claude's directory refuses a new plugin that has an image besides its icon, or a text that names one.
+  it("has no image but the icon, and no text names one", () => {
+    const image = /\.(png|jpe?g|gif|webp|svg|ico)\b/i;
+    const files = readdirSync(new URL("../../plugins/lizard", import.meta.url), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `${entry.parentPath}/${entry.name}`);
+    expect(files.filter((file) => image.test(file)).map((file) => file.split("plugins/lizard/")[1])).toEqual([".claude-plugin/icon.png"]);
+    for (const file of files) if (!image.test(file)) expect(readFileSync(file, "utf8"), file).not.toMatch(image);
   });
 });

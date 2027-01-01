@@ -1375,7 +1375,7 @@
     },
     {
       "description": "Check recent logs for a running service",
-      "user_prompt": "Show me the last logs from my api service",
+      "user_prompt": "Show me the last logs from demo-app on Lizard",
       "file_attachment_urls": null,
       "tools_triggered": "project_list, service_list, logs_tail",
       "expected_output": "Returns a bounded snapshot of recent log lines from the matched service, not a live stream."
@@ -1389,7 +1389,7 @@
     },
     {
       "description": "Scale a service's replica count and memory",
-      "user_prompt": "Scale my worker service to 3 replicas and 1GB of memory",
+      "user_prompt": "Scale demo-app on Lizard to 2 replicas and 1GB of memory",
       "file_attachment_urls": null,
       "tools_triggered": "project_list, service_list, service_scale",
       "expected_output": "Confirms the replica count and memory limit were both updated on the matched service."
@@ -1403,14 +1403,14 @@
     },
     {
       "description": "Run code in a sandbox and clean up",
-      "user_prompt": "Create a sandbox in my test project, write a Python script that prints hello, run it, and delete the sandbox when done. You may discard all files if the command fails or times out.",
+      "user_prompt": "Create a Lizard sandbox in the project that holds demo-app, write a Python script that prints hello, run it, and delete the sandbox when done. You may discard all files if the command fails or times out.",
       "file_attachment_urls": null,
       "tools_triggered": "project_list, sandbox_create, sandbox_write_file, sandbox_exec, sandbox_delete",
       "expected_output": "Uses the chosen project and a finite lifetime, returns the command output, and deletes the sandbox. Keeps credentials out of the sandbox. Does not deploy an app."
     },
     {
       "description": "Run a script in a sandbox and clean up",
-      "user_prompt": "On Lizard, start a sandbox in my demo project, run python3 -c 'print(2**64)' and delete the sandbox afterwards",
+      "user_prompt": "On Lizard, start a sandbox in the project that holds demo-app, run python3 -c 'print(2**64)' and delete the sandbox afterwards",
       "file_attachment_urls": null,
       "tools_triggered": "project_list, sandbox_create, sandbox_exec, sandbox_delete",
       "expected_output": "Asks for approval before creating and running, reports 18446744073709551616, then deletes the sandbox."

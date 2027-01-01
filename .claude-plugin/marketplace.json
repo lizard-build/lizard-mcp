@@ -1,5 +1,5 @@
 {
-  "name": "lizard",
+  "name": "lizard-build",
   "owner": {
     "name": "Lizard"
   },
@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "name": "lizard",
+      "name": "lizard-build",
       "source": "./plugins/lizard",
       "description": "Run code in Lizard Sandboxes, deploy apps and manage databases on Lizard (lizard.build)."
     }

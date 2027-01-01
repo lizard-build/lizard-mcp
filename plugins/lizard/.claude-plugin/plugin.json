@@ -1,5 +1,5 @@
 {
-  "name": "lizard",
+  "name": "lizard-build",
   "displayName": "Lizard",
   "version": "1.0.0",
   "description": "Run code in Lizard Sandboxes, deploy apps and manage databases on Lizard (lizard.build).",

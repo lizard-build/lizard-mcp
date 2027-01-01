@@ -42,7 +42,7 @@ To get the server and its usage guide together, install the plugin from
 [`plugins/lizard`](plugins/lizard):
 
 ```
-/plugin install lizard --marketplace lizard-build/lizard-mcp
+/plugin install lizard-build --marketplace lizard-build/lizard-mcp
 ```
 
 ### Cline

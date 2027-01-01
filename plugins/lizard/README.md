@@ -22,7 +22,7 @@ The plugin runs nothing on your computer. It has no hooks, no scripts and no loc
 1. Install the plugin. In Claude Code:
 
    ```
-   /plugin install lizard --marketplace lizard-build/lizard-mcp
+   /plugin install lizard-build --marketplace lizard-build/lizard-mcp
    ```
 
 2. Sign in to Lizard when your agent asks. You paste no key.

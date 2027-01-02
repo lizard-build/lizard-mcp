@@ -66,9 +66,9 @@ approval on, then check the connection with `whoami`. No local build is needed.
 
 ### ChatGPT
 
-ChatGPT connects to a URL and runs OAuth itself — no key to paste. It needs
-developer mode and a registered connection; see
-[Publishing to Codex / ChatGPT](#publishing-to-codex--chatgpt) below.
+ChatGPT connects to a URL and runs OAuth itself, so there is no key to paste. Turn on
+**Settings → Security and login → Developer mode**, then open
+[ChatGPT Plugins](https://chatgpt.com/plugins), press **+** and enter the URL above.
 
 ### Against a local server
 
@@ -291,24 +291,22 @@ connectors added with it keep their sign-in.
 
 ## Publishing to Codex / ChatGPT
 
-`.codex-plugin/plugin.json` is in place. This is a hosted remote MCP server (not
-a bundled stdio one), so it's wired via `.app.json` + a registered connection,
-not `.mcp.json`. That last step needs a human in a real ChatGPT session — it
-isn't scriptable:
+OpenAI takes the plugin as a ZIP. Build it with:
 
-1. In ChatGPT: **Settings → Security and login → Developer mode** (turn it on).
-2. Go to [ChatGPT Plugins](https://chatgpt.com/plugins) → **+** → enter the MCP
-   server URL above → complete the connection.
-3. Copy the resulting `plugin_asdk_app_...` ID from the browser URL.
-4. Add `.app.json` at the repo root:
-   ```json
-   { "app": { "id": "plugin_asdk_app_..." } }
-   ```
-5. Add `"apps": "./.app.json"` to `.codex-plugin/plugin.json`.
-6. Test locally via a marketplace entry (`@plugin-creator`, or hand-write
-   `~/.agents/plugins/marketplace.json`), then submit through the
-   [plugin submission portal](https://developers.openai.com/plugins/deploy/submission)
-   for public review.
+```bash
+python3 scripts/build-openai-zip.py
+```
+
+The script puts together `.codex-plugin/plugin.json` (the listing), the skill and logo
+from `plugins/lizard`, the server's address and OAuth settings, and five positive and
+three negative test cases from `chatgpt-app-submission.json`. Raise `version` in
+`.codex-plugin/plugin.json` for each upload.
+
+Upload the ZIP at [platform.openai.com/plugins](https://platform.openai.com/plugins),
+connect the server, add the reviewer's sign-in and a demo video there, then submit.
+See [OpenAI's guide](https://developers.openai.com/plugins/deploy/submission).
+
+A change to the tools needs no new ZIP: OpenAI scans the live server every day.
 
 ## License
 
